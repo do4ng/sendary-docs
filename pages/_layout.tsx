@@ -3,6 +3,7 @@
 import { usePathname } from "$sendary-router";
 import { Link } from "sendary/components";
 import { useEffect, useState } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import "../styles/global.scss";
 import "../styles/style.scss";
@@ -55,6 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <Header />
       <DocsSearch />
       <TopProgressBar />
+      <Analytics />
 
       {isDocs ? (
         <>
