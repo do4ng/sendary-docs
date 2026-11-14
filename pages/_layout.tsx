@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "$sendary-router";
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 import { useEffect, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 

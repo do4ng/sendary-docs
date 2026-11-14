@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { slugifyHeading } from "@/lib/format";

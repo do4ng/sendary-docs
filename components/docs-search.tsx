@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "$sendary-router";
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 import {
   useCallback,
   useEffect,

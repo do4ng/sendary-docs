@@ -1,5 +1,5 @@
 import { router as ModuleRouter, useParams, useRouter } from "$sendary-router";
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 import { useEffect, useState } from "react";
 
 import type { Category } from "@/config";

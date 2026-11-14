@@ -9,10 +9,10 @@ During navigation, Sendary loads the matching page module and downloads the corr
 
 The `<Link />` component enables client-side navigation without triggering a full page reload.
 
-> When a `<Link />` is clicked, the target page module and its static props are loaded and cached.
+> When a `<Link />` is clicked, the target page module and its static props are loaded and cached. If the destination is an asset rather than a page, Sendary checks via `fetch` and navigates to the asset if it exists, or displays the 404 page if not found.
 
 ```tsx
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 export default function () {
   return <Link href="/">Go to Home</Link>;
@@ -20,8 +20,7 @@ export default function () {
 ```
 
 <Box type="info">
-  External URLs are rendered as normal links and trigger a full-page navigation. Only
-  same-origin links use Sendary's client-side router.
+  For bundle optimization, `<Link />` can be imported directly from `sendary/Link`. Importing from `sendary/components` is also supported.
 </Box>
 
 ### Prefetch

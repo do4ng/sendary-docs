@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 import blogPosts, { type BlogPost } from "@/blog.config";
 import site from "@/site.config";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 import type { BlogAuthor, BlogPost } from "@/blog.config";
 import site from "@/site.config";

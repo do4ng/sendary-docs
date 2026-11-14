@@ -1,4 +1,4 @@
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 import site from "@/site.config";
 import { getPageTitle } from "@/lib/site";

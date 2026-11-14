@@ -1,7 +1,7 @@
 The `<Link />` component enables client-side navigation without triggering a full page reload.
 
 ```tsx
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 export default function () {
   return <Link href="/">Go to Home</Link>;
@@ -9,11 +9,19 @@ export default function () {
 ```
 
 <Box type="info">
-  External URLs are rendered as normal links and trigger a full-page navigation. Only
-  same-origin links use Sendary's client-side router.
+  For bundle optimization, you can import components directly via `sendary/Link`. Importing from `sendary/components` is also supported for backward compatibility.
 </Box>
 
+External URLs are rendered as normal links and trigger a full-page navigation. Only same-origin links use Sendary's client-side router.
+
 Client-side navigation requires Sendary's client runtime. During static rendering the URL hooks still work, but browser navigation APIs are only available in the browser.
+
+## External Assets & 404 Handling
+
+If the target path is not a registered Sendary page, it might be a static file or external asset (e.g. `/document.pdf`, `/images/logo.png`). When clicked, Sendary first performs a `fetch` check:
+
+- If the resource exists (status is not 404), Sendary performs a standard full-page navigation to the asset.
+- If it returns `404`, Sendary navigates to the 404 error page.
 
 ## Prefetch
 
@@ -43,4 +51,5 @@ Use `preload` to add a preload hint for the target page's static data during SSR
 2. If the link only changes the hash, let the browser handle it.
 3. Run `props.onClick`; calling `preventDefault()` stops navigation.
 4. For an external URL, perform a normal full-page navigation.
-5. Otherwise, load the page module and static data, then push the new URL.
+5. If the target is not a registered page, fetch it to check for a static asset: if it exists, perform a normal page navigation; if it returns 404, show the 404 error page.
+6. Otherwise, load the page module and static data, then push the new URL.

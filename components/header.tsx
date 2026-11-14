@@ -2,7 +2,7 @@
 
 import "remixicon/fonts/remixicon.css";
 
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 import { usePathname } from "$sendary-router";
 import { useEffect, useState } from "react";
 

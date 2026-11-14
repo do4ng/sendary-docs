@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { Fragment } from "react";
 
-import { Link } from "sendary/components";
+import { Link } from "sendary/Link";
 
 import parents from "@/config";
 import type { Post } from "@/config";
