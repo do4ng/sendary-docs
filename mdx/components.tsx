@@ -4,6 +4,7 @@ import { Link } from "sendary/Link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { slugifyHeading } from "@/lib/format";
+import { TextLabel } from "@/components/label";
 
 const languageIcons: Record<string, string> = {
   ts: "javascript-line",
@@ -22,7 +23,7 @@ const languageIcons: Record<string, string> = {
 const languageNames: Record<string, string> = {
   ts: "Typescript",
   js: "Javascript",
-  tsx: "React",
+  tsx: "React TypeScript",
   jsx: "React",
   html: "HTML",
   css: "CSS",
@@ -51,13 +52,7 @@ function extractText(children: unknown): string {
   return "";
 }
 
-function AnchorHeading({
-  level,
-  children,
-}: {
-  level: 2 | 3;
-  children: any;
-}) {
+function AnchorHeading({ level, children }: { level: 2 | 3; children: any }) {
   const id = slugifyHeading(extractText(children));
   const Tag = level === 2 ? "h2" : "h3";
 
@@ -98,7 +93,9 @@ function CodeTitle({
   return (
     <div {...containerProps} data-rehype-pretty-code-title="">
       <div className="code-lang">
-        <i className={`ri-${languageIcons[lang] || languageIcons.txt}`}></i>
+        <TextLabel text={languageNames[lang]} style="code">
+          <i className={`ri-${languageIcons[lang] || languageIcons.txt}`}></i>
+        </TextLabel>
         <span>{label}</span>
         <button ref={buttonRef} className="copy-code" onClick={copyCode}>
           {copy}
@@ -117,12 +114,8 @@ export const components = {
 
     return <Link {...props} prefetch={false}></Link>;
   },
-  h2: (props: any) => (
-    <AnchorHeading level={2}>{props.children}</AnchorHeading>
-  ),
-  h3: (props: any) => (
-    <AnchorHeading level={3}>{props.children}</AnchorHeading>
-  ),
+  h2: (props: any) => <AnchorHeading level={2}>{props.children}</AnchorHeading>,
+  h3: (props: any) => <AnchorHeading level={3}>{props.children}</AnchorHeading>,
   h4: (props: any) => <h4 {...props}></h4>,
   h5: (props: any) => <h5 {...props}></h5>,
   h6: (props: any) => <h6 {...props}></h6>,

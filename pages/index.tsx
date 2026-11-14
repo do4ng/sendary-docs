@@ -49,8 +49,6 @@ export default function HomePage({
 
           <h1 dangerouslySetInnerHTML={{ __html: site.home.heading }}></h1>
 
-          <p className="hero-subtext">{site.home.description}</p>
-
           {site.home.actions.length > 0 && (
             <div className="actions">
               {site.home.actions.map((action) => (

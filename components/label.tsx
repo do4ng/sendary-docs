@@ -5,9 +5,11 @@ import { usePopover } from "@/lib/use-popover";
 export function TextLabel({
   children,
   text,
+  style,
 }: {
   children: React.ReactNode;
   text: string;
+  style?: "text" | "code";
 }) {
   const {
     setReferenceElement,
@@ -21,7 +23,7 @@ export function TextLabel({
   return (
     <div>
       <div
-        className="popover text text-label"
+        className={`popover text text-label`}
         onMouseEnter={show}
         onMouseLeave={hide}
         ref={setReferenceElement}
@@ -29,7 +31,7 @@ export function TextLabel({
         {children}
       </div>
       <div
-        className="text-label-menu"
+        className={`text-label-menu ${style === "code" ? "text-code" : ""}`}
         ref={setPopperElement}
         style={styles.popper}
         {...attributes.popper}
