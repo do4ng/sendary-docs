@@ -93,9 +93,7 @@ function CodeTitle({
   return (
     <div {...containerProps} data-rehype-pretty-code-title="">
       <div className="code-lang">
-        <TextLabel text={languageNames[lang]} style="code">
-          <i className={`ri-${languageIcons[lang] || languageIcons.txt}`}></i>
-        </TextLabel>
+        <i className={`ri-${languageIcons[lang] || languageIcons.txt}`}></i>
         <span>{label}</span>
         <button ref={buttonRef} className="copy-code" onClick={copyCode}>
           {copy}

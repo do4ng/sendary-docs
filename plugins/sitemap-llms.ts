@@ -43,8 +43,7 @@ function buildSitemapAndLlms(): { sitemap: string; llms: string } {
 
         addUrl(sitemap, url);
 
-        const postTitle =
-          typeof post[slug] === "string" ? post[slug] : slug;
+        const postTitle = typeof post[slug] === "string" ? post[slug] : slug;
 
         llms.push(
           `- [${postTitle}](${url}): ${cat.name} documentation for ${postTitle}.`,
@@ -92,11 +91,7 @@ export function sitemapAndLlms(): Plugin {
     closeBundle() {
       const { sitemap, llms } = buildSitemapAndLlms();
 
-      writeFileSync(
-        path.resolve("./dist/sitemap.xml"),
-        sitemap,
-        "utf-8",
-      );
+      writeFileSync(path.resolve("./dist/sitemap.xml"), sitemap, "utf-8");
       writeFileSync(path.resolve("./dist/llms.txt"), llms, "utf-8");
     },
   };
