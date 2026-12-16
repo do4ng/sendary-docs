@@ -1093,11 +1093,6 @@ colorjs.io@^0.7.0:
   resolved "https://registry.npmjs.org/colorjs.io/-/colorjs.io-0.7.1.tgz#311b356a325c2c835c5aed17f298b238d7d9a5a1"
   integrity sha512-LY7OHnJZxHwT5UlzNa9bbhHHDbzB6yE5+3MIPwJEQKRvSCt/T4G7epsj+9j2BExUIIfXFIJGsIXUKdfrK9Q5tA==
 
-colors@^1.4.0:
-  version "1.4.0"
-  resolved "https://registry.npmjs.org/colors/-/colors-1.4.0.tgz#c50491479d4c1bdaed2c9ced32cf7c7dc2360f78"
-  integrity sha512-a+UqTh4kgZg/SlGvfbzDHpgRu7AAQOmmqRHJnxhRZICKFUT91brVhNNt58CMWU9PsBbv3PDCZUHbVxuDiH2mtA==
-
 comma-separated-tokens@^2.0.0:
   version "2.0.3"
   resolved "https://registry.npmjs.org/comma-separated-tokens/-/comma-separated-tokens-2.0.3.tgz#4e89c9458acb61bc8fef19f4529973b2392839ee"
@@ -2958,15 +2953,13 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz#f50413fbe5a686c6379385b2e8789b61c124a3c7"
   integrity sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==
 
-sendary@1.0.2:
-  version "1.0.2"
-  resolved "https://registry.npmjs.org/sendary/-/sendary-1.0.2.tgz#4167bae46bbcfe16e1be9b7b5a1b8c2317f1571a"
-  integrity sha512-JjlJAZXl9XxLpSHw9QP4es7rLIn/vOQOHSIWTHRlr7eVWLbuEYKXxlT6gqcvXEgZUMKMv2OhU3sz7tkTz/tx/Q==
+sendary@^1.1.1:
+  version "1.1.1"
+  resolved "https://registry.yarnpkg.com/sendary/-/sendary-1.1.1.tgz#f3c9b1caf10ed3c95d02a302578a2c684107295f"
+  integrity sha512-SGi7jLl9wvYAmNVjTwVVRDPeXi/wwzFicVJizdL8a5alBeBj9EBOdRZz3RMAIx6sMUf3AK+hZOpxxCxIAVppCw==
   dependencies:
-    colors "^1.4.0"
     esbuild "^0.25.8"
     oxc-parser "^0.79.1"
-    vite "^7.3.7"
 
 shebang-command@^2.0.0:
   version "2.0.0"
@@ -3265,7 +3258,7 @@ vfile@^6.0.0:
     "@types/unist" "^3.0.0"
     vfile-message "^4.0.0"
 
-vite@^7.0.6, vite@^7.3.7:
+vite@^7.0.6:
   version "7.3.8"
   resolved "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz#3ca056297e2bf004fe5a7e40b03c18a7aa133ada"
   integrity sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==
