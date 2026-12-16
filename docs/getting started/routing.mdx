@@ -1,9 +1,9 @@
-## Folders and Files Conventions
+﻿## Folders and Files Conventions
 
 ### Folders
 
 Folders in the root directory are used to distinguish the purpose of files.
-The most common one is the **`/pages/`** directory, which contains all route-related files.
+The most common one is the **`/pages/`** directory, which contains all route-related files. You can change this location with the `pagesDir` option in `sendary()`.
 
 | Directory   |                 |
 | ----------- | --------------- |
@@ -14,10 +14,12 @@ The most common one is the **`/pages/`** directory, which contains all route-rel
 Certain file names are treated as **special routing files** and are not directly included as routes themselves.
 They provide framework-level behavior such as layouts and error handling.
 
-| Filename     | Extension      | Description              |
-| ------------ | -------------- | ------------------------ |
-| **\_layout** | `.tsx`, `.jsx` | Layout component wrapper |
-| **\_error**  | `.tsx`, `.jsx` | Error page (e.g., 404)   |
+| Filename     | Extension              | Description              |
+| ------------ | ---------------------- | ------------------------ |
+| **\_layout** | `.tsx`, `.jsx`, `.ts`, `.js` | Layout component wrapper |
+| **\_error**  | `.tsx`, `.jsx`, `.ts`, `.js` | Error page (e.g., 404)   |
+
+Non-page files inside `/pages/` are ignored automatically: stylesheets, images, `*.test.*`, `*.spec.*`, `*.d.ts`, dotfiles, and `_`-prefixed helpers (anything other than `_layout` and `_error`). You can also pass `extensions` and `ignore` in `sendary()` to customize discovery.
 
 ---
 
@@ -31,6 +33,19 @@ The following examples show how file names are mapped to routes:
 | `foo/index`     | `.tsx`, `.jsx` | /foo     |
 | `foo/bar`       | `.tsx`, `.jsx` | /foo/bar |
 | `foo/bar/index` | `.tsx`, `.jsx` | /foo/bar |
+
+---
+
+## Route Groups
+
+Wrap a folder name in parentheses `(group)` to organize pages or apply a shared `_layout` without adding the folder name to the URL.
+
+| Filename                  | Path      |
+| ------------------------- | --------- |
+| `(marketing)/pricing.tsx` | `/pricing` |
+| `(marketing)/about.tsx`   | `/about`   |
+
+If you place `(marketing)/_layout.tsx` inside the group, it wraps only the routes in that group while keeping clean URLs.
 
 ---
 
@@ -48,5 +63,46 @@ This makes it possible to capture values from the URL.
 Dynamic routes are generated only for the values returned by the page's
 `getStaticParams()` function. See [Static Props](/docs/static-props) for the full API.
 
-> Catch-all route segments like `[...]` are **not supported** for static route generation.
-> This restriction ensures that all possible paths are explicitly defined at build time.
+---
+
+## Catch-All & Optional Catch-All Routes
+
+Use `[...slug]` to match one or more nested path segments, or `[[...slug]]` to also match the index path with zero segments.
+
+| Filename                | Matches                                 | `params.slug`            |
+| ----------------------- | --------------------------------------- | ------------------------ |
+| `docs/[...slug].tsx`    | `/docs/guides/install`                  | `['guides', 'install']`  |
+| `wiki/[[...slug]].tsx`  | `/wiki`, `/wiki/intro`, `/wiki/a/b`     | `[]`, `['intro']`, `['a', 'b']` |
+
+In `getStaticParams()`, return an array of segments (or a slash-delimited string):
+
+```ts [title="/pages/docs/[...slug].tsx"]
+export function getStaticParams() {
+  return [
+    { slug: ["guides", "getting-started"] },
+    { slug: ["guides", "install"] },
+  ];
+}
+```
+
+When multiple routes can match the same URL, Sendary ranks them by specificity:
+
+1. Static segments (`/docs/intro`)
+2. Dynamic segments (`/docs/[id]`)
+3. Catch-all routes (`/docs/[...slug]`)
+4. Optional catch-all routes (`/docs/[[...slug]]`)
+
+---
+
+## Type-Safe Routes
+
+Whenever Sendary builds the route manifest, it generates `.sendary/routes.d.ts` with all discovered route patterns and their parameter shapes.
+
+Reference it in `env.d.ts`:
+
+```ts [title="env.d.ts"]
+/// <reference path="./.sendary/routes.d.ts" />
+import "sendary/env.d.ts";
+```
+
+This gives autocomplete and type-checking for `useRouter().push()`, `useRouter().replace()`, and `useParams<'/post/[id]'>()`.

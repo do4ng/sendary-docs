@@ -1,0 +1,243 @@
+﻿Sendary pre-renders pages to static HTML by default. When a route needs request-time data—such as query parameters, cookies, auth headers, or live database queries—you can opt that page into on-demand server rendering while keeping the rest of your site static.
+
+```ts
+import {
+  createRequestHandler,
+  createNodeAdapter,
+  createCloudflareAdapter,
+  createVercelAdapter,
+  createNetlifyAdapter,
+  runWithSSRContext,
+  getSSRContext,
+} from "sendary/server";
+```
+
+---
+
+## Opting a Page into Dynamic SSR
+
+There are two ways to mark a page as dynamic:
+
+1. Export `getServerSideProps` from the page.
+2. Export `export const dynamic = true` if the page doesn't need a data loader but should still be rendered on each request.
+
+During `vite build`:
+
+- Sendary skips pre-rendering that page into static HTML and `data/*.json`.
+- Both `getServerSideProps` and `dynamic` are stripped from the browser bundle, so server-only imports (database clients, secrets, `node:*` APIs) are never shipped to the client.
+
+```tsx [title="pages/users/[id].tsx"]
+import { notFound, redirect, type ServerSidePropsContext } from "sendary";
+
+export async function getServerSideProps({
+  request,
+  params,
+  pathname,
+  query,
+  headers,
+}: ServerSidePropsContext<{ id: string }>) {
+  const session = headers.get("cookie");
+  if (!session) {
+    return redirect(`/login?next=${encodeURIComponent(pathname)}`, 302);
+  }
+
+  const user = await fetchUser(params.id);
+  if (!user) {
+    return notFound();
+  }
+
+  return {
+    user,
+    tab: query.get("tab") ?? "overview",
+    method: request.method,
+  };
+}
+
+export default function UserPage({ props }: any) {
+  return (
+    <main>
+      <h1>{props.user.name}</h1>
+      <p>Active tab: {props.tab}</p>
+    </main>
+  );
+}
+```
+
+### `ServerSidePropsContext`
+
+| Property   | Type              | Description                                            |
+| ---------- | ----------------- | ------------------------------------------------------ |
+| `request`  | `Request`         | Standard Web Fetch `Request` for the incoming request  |
+| `params`   | `ParamsType`      | Matched route params (`string` or `string[]` for catch-all) |
+| `pathname` | `string`          | Normalized request pathname (e.g. `/users/42`)         |
+| `query`    | `URLSearchParams` | Parsed query string from `request.url`                 |
+| `headers`  | `Headers`         | Request headers (`request.headers`)                    |
+
+### Return Values
+
+- **Plain object** — passed to the page component as `props` and inlined into `<script id="__SENDARY_DATA__">`.
+- **`notFound()`** — stops rendering the page, renders `ErrorComponent` with `{ status: 404, message: "Page not found" }`, and responds with HTTP `404`.
+- **`redirect(destination, status?)`** — returns an empty response with a `Location` header and the given status code (`301`, `302`, `307`, or `308`; defaults to `307`).
+
+---
+
+## `createRequestHandler()`
+
+`createRequestHandler(options)` creates a Web Fetch handler with signature `(request: Request) => Promise<Response>`. Because it uses standard `Request` and `Response` objects, the same handler runs on Node, Cloudflare Workers, Vercel, Netlify, Deno, or Bun.
+
+```ts
+import { createRequestHandler } from "sendary/server";
+import RootLayout from "./pages/_layout";
+import ErrorPage from "./pages/_error";
+import UserPage, { getServerSideProps } from "./pages/users/[id]";
+
+export const handler = createRequestHandler({
+  routes: [
+    {
+      manifest: {
+        path: "/users/[id].tsx",
+        originalPath: "/users/[id].tsx",
+        regexp: /^\/users\/([^/]+)\/?$/,
+        params: ["id"],
+        buildPath: "",
+        buildServerPath: "",
+      },
+      component: UserPage,
+      layouts: [RootLayout],
+      getServerSideProps,
+      cssFiles: ["assets/app.css"],
+      scripts: ["assets/users.js"],
+    },
+  ],
+  template:
+    '<!doctype html><html><head><meta charset="utf-8" /></head><body><div id="_app"></div></body></html>',
+  ErrorComponent: ErrorPage,
+  DefaultLayoutComponent: RootLayout,
+  base: "/",
+});
+```
+
+### `RequestHandlerOptions`
+
+| Option                   | Type                    | Default            | Description                                              |
+| ------------------------ | ----------------------- | ------------------ | -------------------------------------------------------- |
+| `routes`                 | `DynamicRouteEntry[]`   | *(required)*       | Dynamic routes served by this handler                    |
+| `template`               | `string`                | Minimal HTML shell | HTML template containing `<div id="_app"></div>`         |
+| `ErrorComponent`         | `SendaryErrorComponent` | `DefaultError`     | Component rendered for `404` responses                   |
+| `DefaultLayoutComponent` | `SendaryLayout`         | `DefaultLayout`    | Fallback layout when a route has no `layouts` array      |
+| `base`                   | `string`                | `"/"`              | Base path prefix applied to `cssFiles` and `scripts`     |
+
+### `DynamicRouteEntry`
+
+| Field                | Type                  | Description                                                           |
+| -------------------- | --------------------- | --------------------------------------------------------------------- |
+| `manifest`           | `PageManifest`        | Route metadata (`path`, `regexp`, `params`, optional catch-all info)  |
+| `component`          | `SendaryPage`         | Page default export component                                         |
+| `layouts`            | `SendaryLayout[]`     | Optional layout chain rendered from outermost to innermost            |
+| `getServerSideProps` | `ServerSidePropsFC`   | Optional per-request data loader                                      |
+| `cssFiles`           | `string[]`            | Stylesheet paths to inject into `<head>`                              |
+| `scripts`            | `string[]`            | Client module paths to inject as `<link rel="modulepreload">`         |
+
+### Request Lifecycle
+
+When `handler(request)` is called:
+
+1. The URL pathname is normalized and matched against `routes` using the same specificity order as static routing (static > dynamic > catch-all > optional catch-all).
+2. If no route matches, `ErrorComponent` is rendered and returned with status `404`.
+3. If the matched route defines `getServerSideProps`, it is called with `{ request, params, pathname, query, headers }`.
+4. `notFound()` produces a `404` HTML response; `redirect()` produces a redirect response with a `Location` header.
+5. Otherwise, the page and its layout chain are rendered inside an isolated `AsyncLocalStorage` context, `<Head />` tags and `__SENDARY_DATA__` are injected into `template`, and the HTML is returned with `200` and `Content-Type: text/html; charset=utf-8`.
+
+---
+
+## Deployment Adapters
+
+`sendary/server` ships with thin adapters so you don't have to write platform glue code yourself.
+
+### Node.js (`createNodeAdapter`)
+
+Converts Node's `(req: IncomingMessage, res: ServerResponse)` into a Fetch `Request` and writes the `Response` back. For hybrid sites, serve static files from `dist/` first and fall back to the Sendary SSR listener:
+
+```ts [title="server.mjs"]
+import { createReadStream, existsSync, statSync } from "node:fs";
+import http from "node:http";
+import { join } from "node:path";
+import { createNodeAdapter } from "sendary/server";
+import { handler } from "./handler.mjs";
+
+const distDir = join(process.cwd(), "dist");
+const ssrListener = createNodeAdapter(handler);
+
+http
+  .createServer((req, res) => {
+    const pathname = new URL(req.url || "/", "http://localhost").pathname;
+    const staticFile = join(distDir, pathname);
+
+    if (
+      pathname !== "/" &&
+      existsSync(staticFile) &&
+      statSync(staticFile).isFile()
+    ) {
+      createReadStream(staticFile).pipe(res);
+      return;
+    }
+
+    ssrListener(req, res);
+  })
+  .listen(3000, () => {
+    console.log("Listening on http://localhost:3000");
+  });
+```
+
+### Cloudflare Workers (`createCloudflareAdapter`)
+
+Returns a Workers module object with `{ fetch(request) }`:
+
+```ts [title="worker.ts"]
+import { createCloudflareAdapter } from "sendary/server";
+import { handler } from "./handler";
+
+export default createCloudflareAdapter(handler);
+```
+
+### Vercel (`createVercelAdapter`)
+
+Returns `{ GET, HEAD, fetch }` handlers compatible with Vercel Functions:
+
+```ts [title="api/ssr.ts"]
+import { createVercelAdapter } from "sendary/server";
+import { handler } from "../handler";
+
+export const { GET, HEAD } = createVercelAdapter(handler);
+```
+
+### Netlify (`createNetlifyAdapter`)
+
+Returns a Netlify Functions v2 `(request: Request) => Promise<Response>` handler:
+
+```ts [title="netlify/functions/ssr.ts"]
+import { createNetlifyAdapter } from "sendary/server";
+import { handler } from "../../handler";
+
+export default createNetlifyAdapter(handler);
+```
+
+---
+
+## Request-Scoped SSR Context (`AsyncLocalStorage`)
+
+Under the hood, Sendary runs each render inside Node's `AsyncLocalStorage` via `runWithSSRContext()`. This ensures concurrent SSR requests never leak `<Head />` tags, route `params`, `pathname`, or `<Island />` IDs across requests.
+
+If you are building custom server middleware or helper utilities that run during rendering, you can access the active render context with `getSSRContext()`:
+
+```ts
+import { getSSRContext } from "sendary/server";
+
+export function currentSSRPathname(): string | undefined {
+  return getSSRContext()?.pathname;
+}
+```
+
+<Box type="info">
+  URL hooks from `$sendary-router` (`usePathname`, `useParams`, `useLocation`, `useSearchQuery`, `useHash`, `useURL`) read from this `AsyncLocalStorage` context automatically during both static builds and on-demand SSR.
+</Box>

@@ -1,33 +1,51 @@
-## Layout Component
+﻿## Layout Component
 
-The `_layout.{tsx|jsx}` file defines a shared layout for all pages.
-It allows you to provide a consistent structure such as navigation bars, footers, or global styles.
+The `_layout.{tsx|jsx}` file defines a shared layout for pages in its directory and any nested subdirectories.
+It lets you share navigation bars, sidebars, footers, or global styles without duplicating them per page.
 
-> Only **one layout file** is allowed per application, and it must be placed in the top-level `/pages` directory.
-
-```tsx
+```tsx [title="/pages/_layout.tsx"]
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <div>{children}</div>;
 }
 ```
 
-The core router automatically provides `children` as a prop, which represents the currently rendered page.
+The core router automatically provides `children` as a prop, which represents the currently rendered page (or inner layout).
+
+### Nested Layouts
+
+You can place additional `_layout` files in subdirectories or route groups. Sendary composes them from outermost to innermost:
+
+```text
+pages/
+  _layout.tsx              # wraps every page
+  docs/
+    _layout.tsx            # wraps /docs/* inside the root layout
+    [...slug].tsx
+  (marketing)/
+    _layout.tsx            # wraps /pricing without adding to the URL
+    pricing.tsx
+```
+
+When navigating between sibling pages under the same section (for example `/docs/a` to `/docs/b`), outer layouts keep their mounted state instead of remounting.
 
 ---
 
 ## Error Page
 
-The `_error.{tsx|jsx}` file is used to implement a custom 404 error page.
-This page is displayed when the requested route does not exist.
+The top-level `_error.{tsx|jsx}` file is used to implement a custom 404 / error page.
+This page is displayed when the requested route does not exist or when an unhandled error occurs.
 
-```tsx
-export default function Error() {
-  return <>Page Not Found</>;
+```tsx [title="/pages/_error.tsx"]
+export default function Error({ status = 404, message = "Page Not Found" }) {
+  return (
+    <div>
+      <h1>{status}</h1>
+      <p>{message}</p>
+    </div>
+  );
 }
 ```
 
-You can customize this component to include links back to the home page, helpful messages, or any other UI for a better user experience.
-
-During client-side errors, the component can receive `{ status, message, detail }` props.
+During client-side errors, the component receives `{ status, message, detail }` props.
 Sendary also renders the error component once during the build to produce `404.html`; that
 static render does not receive error props, so provide sensible defaults.

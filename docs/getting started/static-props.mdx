@@ -1,19 +1,12 @@
-You can provide params for static page generation through `getStaticParams()` and store static data on the server via `getStaticProps()`.
+﻿You can provide params for static page generation through `getStaticParams()` and load static data on the server via `getStaticProps()`.
 
-During `vite build`, `getStaticParams` decides which routes to generate and `getStaticProps` produces the data for each route. In development, Sendary calls `getStaticParams` to validate the requested URL and runs `getStaticProps` on demand; the result is cached until that page changes.
+During `vite build`, `getStaticParams` decides which routes to generate and `getStaticProps` produces the data for each route. In development, Sendary calls `getStaticParams` to validate the requested URL and runs `getStaticProps` on demand; the result is cached until that page or one of its dependencies changes.
 
 ```ts
 export function getStaticParams() {}
 
 export function getStaticProps() {}
 ```
-
-<Box type="info">
-  The function names above may change during development. We adopted the most
-  commonly used names to make them intuitive and avoid confusion in the
-  development phase. The unique identity of this package will be established as
-  development progresses
-</Box>
 
 ## getStaticParams()
 
@@ -30,6 +23,8 @@ export function getStaticParams() {
 - `/hello` => <Badge type="tip">200</Badge>
 - `/foo` => <Badge type="error">404</Badge>
 
+For catch-all routes (`[...slug]` / `[[...slug]]`), pass an array of segments for the catch-all parameter (e.g. `{ slug: ["guides", "install"] }`, or `[]` for the root of an optional catch-all).
+
 A dynamic page needs `getStaticParams` to be enumerated at build time. If it is omitted,
 Sendary writes a route containing the literal `[param]` placeholder instead.
 
@@ -37,11 +32,18 @@ Sendary writes a route containing the literal `[param]` placeholder instead.
 
 ## getStaticProps()
 
-This function is used to generate static data on the server.
+This function generates static data on the server.
 It runs once for each generated route during the build and passes the returned props to the page.
 
+`getStaticProps` receives a `StaticPropsContext` object:
+
+| Field      | Type                              | Description                                    |
+| ---------- | --------------------------------- | ---------------------------------------------- |
+| `params`   | `Record<string, string \| string[]>` | Matched route parameters                       |
+| `pathname` | `string`                          | Canonical route pathname (e.g. `/hello/world`) |
+| `mode`     | `'development' \| 'production'`   | Current Vite mode                              |
+
 ```tsx [title="/pages/hello/[name].tsx"]
-// pages/hello/[name].tsx
 import type { PageProps } from "sendary";
 
 type Params = { name: string };
@@ -51,22 +53,64 @@ export function getStaticParams(): Params[] {
   return [{ name: "world" }, { name: "John" }];
 }
 
-export function getStaticProps({ params }: { params: Params }): Props {
+export function getStaticProps({ params, pathname }: { params: Params; pathname: string }): Props {
   return {
-    message: `Hello ${params.name}`,
+    message: `Hello ${params.name} (${pathname})`,
   };
 }
 
 export default function ({ params, props }: PageProps<Props, Params>) {
-  return (
-    <>
-      <h1>{props.message}!</h1>
-    </>
-  );
+  return <h1>{props.message}!</h1>;
 }
 ```
 
-With the example above, the routes `/hello/world` and `/hello/John` will be generated at build time, each rendering the corresponding message.
-
 `getStaticProps` is optional. Without it, the page receives an empty `props` object and
 its static data entry is marked as empty.
+
+---
+
+## `notFound()` and `redirect()`
+
+You can skip generating a page or emit a static redirect directly from `getStaticProps`:
+
+```tsx [title="/pages/post/[slug].tsx"]
+import { notFound, redirect } from "sendary";
+
+export async function getStaticProps({ params }: { params: { slug: string } }) {
+  if (params.slug === "old-post") {
+    return redirect("/post/new-post", 301);
+  }
+
+  const post = await loadPost(params.slug);
+  if (!post || post.draft) {
+    return notFound();
+  }
+
+  return { post };
+}
+```
+
+- `notFound()` skips emitting HTML for that route during `vite build` and returns `404` in dev.
+- `redirect(destination, status?)` writes a static HTML redirect page (`<meta http-equiv="refresh">` + canonical link + `location.replace` fallback) during build.
+
+---
+
+## Typed Helpers
+
+Use `defineStaticProps` and `InferStaticProps` to avoid repeating prop types between `getStaticProps` and your page component:
+
+```tsx [title="/pages/index.tsx"]
+import { defineStaticProps, type InferStaticProps, notFound } from "sendary";
+
+export const getStaticProps = defineStaticProps(async ({ mode }) => {
+  if (!mode) return notFound();
+  return { title: "Sendary", builtIn: mode };
+});
+
+type Props = InferStaticProps<typeof getStaticProps>;
+// -> { title: string; builtIn: "development" | "production" }
+
+export default function Home({ props }: { props: Props }) {
+  return <h1>{props.title}</h1>;
+}
+```

@@ -1,0 +1,71 @@
+﻿`sendary/content` provides a lightweight, zero-dependency content layer for loading Markdown and MDX files inside `getStaticParams()` and `getStaticProps()`.
+
+```ts
+import {
+  defineCollection,
+  getCollection,
+  getEntry,
+  parseFrontmatter,
+  renderMarkdownToHtml,
+} from "sendary/content";
+```
+
+## Defining a Collection
+
+By default, a collection named `"blog"` reads `.md` and `.mdx` files from `<root>/content/blog`. You can pass a custom `dir`, `extensions`, and an optional `schema` validator (either a plain function or a Zod-compatible `{ parse }` object):
+
+```ts [title="content/collections.ts"]
+import { defineCollection } from "sendary/content";
+
+export const blog = defineCollection({
+  name: "blog",
+  schema: (raw) => ({
+    title: String(raw.title),
+    date: String(raw.date),
+    draft: Boolean(raw.draft),
+  }),
+});
+```
+
+## Loading Entries in Pages
+
+Use `getCollection()` and `getEntry()` inside `getStaticParams()` and `getStaticProps()`:
+
+```tsx [title="pages/blog/[slug].tsx"]
+import { getCollection, getEntry } from "sendary/content";
+import { notFound } from "sendary";
+import { blog } from "../../content/collections";
+
+export function getStaticParams() {
+  const posts = getCollection(blog, {
+    filter: (entry) => !entry.data.draft,
+  });
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
+export function getStaticProps({ params }: { params: { slug: string } }) {
+  const post = getEntry(blog, params.slug);
+  if (!post) return notFound();
+  return { post };
+}
+
+export default function BlogPost({ props }: any) {
+  return (
+    <article>
+      <h1>{props.post.data.title}</h1>
+      <div dangerouslySetInnerHTML={{ __html: props.post.html }} />
+    </article>
+  );
+}
+```
+
+Each entry returned by `getCollection()` / `getEntry()` has the following shape:
+
+| Property   | Type     | Description                                       |
+| ---------- | -------- | ------------------------------------------------- |
+| `id`       | `string` | Relative path inside the collection directory     |
+| `slug`     | `string` | URL-friendly slug (extension & `/index` stripped) |
+| `filePath` | `string` | Absolute path to the source file                  |
+| `data`     | `T`      | Parsed (and schema-validated) frontmatter         |
+| `body`     | `string` | Raw Markdown/MDX body without frontmatter         |
+| `html`     | `string` | Pre-rendered HTML from `renderMarkdownToHtml()`   |

@@ -1,0 +1,177 @@
+﻿Sendary 1.1 is here!
+
+1.1 focuses on fixing core routing and build issues reported after 1.0, speeding up both dev and production builds, and adding the features most needed for real blogs and documentation sites.
+
+Here's a summary of what's new.
+
+---
+
+- [Nested Layouts & Route Groups](#nested-layouts--route-groups)
+- [Catch-All & Optional Catch-All Routes](#catch-all--optional-catch-all-routes)
+- [Content Collections (`sendary/content`)](#content-collections-sendarycontent)
+- [Build-Time `<Image />` Optimization](#build-time-image--optimization)
+- [Enhanced `getStaticProps`](#enhanced-getstaticprops)
+- [Base Path, Sitemap & Robots](#base-path-sitemap--robots)
+- [Type-Safe Routes](#type-safe-routes)
+- [View Transitions & Scroll Restoration](#view-transitions--scroll-restoration)
+- [Hybrid SSR & Deployment Adapters (`sendary/server`)](#hybrid-ssr--deployment-adapters-sendaryserver)
+- [Other Improvements](#other-improvements)
+
+## Nested Layouts & Route Groups
+
+`_layout.tsx` is no longer limited to the root `/pages/` directory. You can place `_layout.tsx` inside any subdirectory or route group `(group)/`, and Sendary composes them from outermost to innermost without remounting outer layouts on sibling navigation.
+
+```text
+pages/
+  _layout.tsx
+  docs/
+    _layout.tsx
+    [...slug].tsx
+  (marketing)/
+    _layout.tsx
+    pricing.tsx      # served at /pricing
+```
+
+<Box>
+  For more details, see the [Layout and Error documentation](/docs/layout-404).
+</Box>
+
+## Catch-All & Optional Catch-All Routes
+
+`[...slug].tsx` and `[[...slug]].tsx` now work end-to-end across routing, `getStaticParams()`, `useParams()`, and HTML generation. Routes are matched by specificity: static segments > `[param]` > `[...slug]` > `[[...slug]]`.
+
+```ts [title="pages/docs/[...slug].tsx"]
+export function getStaticParams() {
+  return [
+    { slug: ["guides", "getting-started"] },
+    { slug: ["guides", "install"] },
+  ];
+}
+```
+
+<Box>
+  For more details, see the [Routing documentation](/docs/routing).
+</Box>
+
+## Content Collections (`sendary/content`)
+
+Added a new `sendary/content` entrypoint for Markdown and MDX content collections, including a built-in frontmatter parser, lightweight Markdown-to-HTML renderer, `defineCollection()`, `getCollection()`, and `getEntry()`.
+
+```ts
+import { defineCollection, getCollection } from "sendary/content";
+
+const blog = defineCollection({ name: "blog" });
+const posts = getCollection(blog);
+```
+
+<Box>
+  For more details, see the [`sendary/content` documentation](/docs/content).
+</Box>
+
+## Build-Time `<Image />` Optimization
+
+`<Image />` now defaults to `loading="lazy"` and `decoding="async"`, supports `priority` for above-the-fold images, and works with `?sendary-img` local imports to extract intrinsic `width` and `height` at build time (and emit AVIF/WebP `<picture>` sources when `sharp` is installed).
+
+```tsx
+import { Image } from "sendary/Image";
+import hero from "../assets/hero.png?sendary-img";
+
+export default function Home() {
+  return <Image src={hero} alt="Hero" priority />;
+}
+```
+
+<Box>
+  For more details, see the [`<Image />` documentation](/docs/image).
+</Box>
+
+## Enhanced `getStaticProps`
+
+`getStaticProps` now receives `{ params, pathname, mode }`, and you can return `notFound()` or `redirect(destination, status?)` directly. `defineStaticProps` and `InferStaticProps<typeof getStaticProps>` are also exported to avoid duplicating prop types.
+
+```ts
+import { defineStaticProps, notFound, redirect } from "sendary";
+
+export const getStaticProps = defineStaticProps(async ({ params, pathname }) => {
+  if (pathname === "/old") return redirect("/new", 301);
+  if (!params.slug) return notFound();
+  return { title: params.slug };
+});
+```
+
+## Base Path, Sitemap & Robots
+
+Sendary now respects Vite's `base` option across HTML assets, data fetches, client routing, and SEO output. Set `site`, `trailingSlash`, `sitemap`, and `robots` in `sendary()` to generate `sitemap.xml` and `robots.txt` automatically during `vite build`.
+
+<Box>
+  For more details, see the [Sitemap documentation](/docs/sitemap).
+</Box>
+
+## Type-Safe Routes
+
+Sendary now generates `.sendary/routes.d.ts` automatically whenever the route manifest is built. Referencing it in `env.d.ts` gives typed route autocomplete for `useRouter().push()`, `useRouter().replace()`, and `useParams<'/post/[id]'>()`.
+
+## View Transitions & Scroll Restoration
+
+- History scroll positions are now saved per entry and restored on browser Back/Forward (`popstate`), and `#hash` links scroll to their target element.
+- Opt into the browser View Transitions API per navigation (`router.push("/about", { viewTransition: true })`) or globally (`router.viewTransitions = true`).
+
+## Hybrid SSR & Deployment Adapters (`sendary/server`)
+
+Pages that export `getServerSideProps` or `export const dynamic = true` are skipped during static pre-rendering and can be served on demand with `createRequestHandler()` and adapters for Node, Cloudflare Workers, Vercel, and Netlify.
+
+<Box>
+  For more details, see the [`sendary/server` documentation](/docs/server).
+</Box>
+
+## Other Improvements
+
+### Development Mode
+
+- **Incremental HMR compilation**
+
+  Editing a file now recompiles only the pages that depend on it instead of recompiling every page in `/pages/`. Unrelated file saves skip recompilation altogether.
+
+- **Automatic `index.html` cache invalidation**
+
+  Changes to `index.html` are now picked up immediately during `vite dev` without restarting the server.
+
+- **Actionable compiler diagnostics & Vite error overlay**
+
+  `oxc-parser` syntax errors are no longer hidden behind `--show-parser-error`; they surface directly in the terminal and Vite's error overlay.
+
+- **Dev middleware activation fix**
+
+  `/.sendary/__page_data` is now gated on Vite's `command === "serve"` instead of `process.env.NODE_ENV`, so dev data loading works regardless of shell environment variables.
+
+### Production Mode
+
+- **Faster builds & parallel SSG**
+
+  Removed redundant `compilePages()` passes during `vite build`, cached `getStaticParams()` between props and HTML generation, parallelized static output with bounded concurrency, and disabled inline sourcemaps in production builds.
+
+- **Inlined page props & lazy `/data/manifest.json`**
+
+  Each HTML page now inlines only its own XSS-escaped props in `<script id="__SENDARY_DATA__">` instead of embedding the entire site's manifest in every page, eliminating both the initial hydration network waterfall and quadratic HTML size growth.
+
+- **Removed `react-dom/server` from browser bundles**
+
+  Rewrote `<Head />` without `react-dom/server` (with key-based tag deduplication so page heads don't wipe layout heads) and added browser-specific exports for `<Island />`.
+
+- **Configurable `pagesDir`, `ignore`, and build hooks**
+
+  Added `pagesDir`, `extensions`, `ignore`, `onRoutesResolved`, `onPageRendered`, and `onBuildEnd` to `sendary()`, plus automatic forwarding of Vite's `resolve.alias` into `pages/`.
+
+- **Concurrency-safe SSR with `AsyncLocalStorage`**
+
+  Replaced mutable global SSR state with `AsyncLocalStorage` and added `RouterProvider` / `RouterContext` on the client.
+
+### Bug Fixes
+
+- Fixed `vite build` crashing when `config.build` is omitted (including the default `create-sendary` template).
+- Fixed browser Back/Forward (`popstate`) and programmatic `useRouter().push()` / `replace()` failing on uncached routes.
+- Fixed `window.__SENDARY_PAGEMAP__` being serialized as `{}` before `generateBundle`.
+- Fixed route data key collisions (`/foo_bar` vs `/foo/bar`), case-sensitivity mismatches, trailing-slash 404s, dots inside dynamic params being truncated, and unescaped regex characters in static segments.
+- Fixed `<Link />` render-time prefetch storms (default is now `"hover"` with in-flight request deduplication), middle-click/download handling, and async `onClick` `preventDefault()` timing.
+- Fixed `pages/` scanning picking up colocated CSS/test/helper files, `sideEffectPlugin` inversion, missing image/font/query handling in `assetPlugin`, and missing `jsx: "automatic"` on server builds.
+- Moved `vite`, `react`, and `react-dom` to `peerDependencies`, replaced `colors` to avoid `String.prototype` mutation, and added non-TTY fallback for the build spinner.

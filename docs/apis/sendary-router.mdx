@@ -1,4 +1,4 @@
-`$sendary-router` is the core router of sendary, provided as a Vite virtual module.
+﻿`$sendary-router` is the core router of sendary, provided as a Vite virtual module.
 
 ```ts
 import {
@@ -13,14 +13,11 @@ import {
 } from "$sendary-router";
 ```
 
-The router provided by sendary comes in two types: the URL Router and the Module Router. Since they serve completely different purposes, it’s important to distinguish between them.
+The router provided by sendary comes in two parts: the URL hooks and the `router` instance.
 
-The URL Router is, as the name suggests, related to URL handling.
-You can access the current location through a hook, and you can perform operations such as `push` and `replace`.
-Functions based on this URL Router include `useLocation()`, `usePathname()`, `useSearchQuery()`, `useHash()`, `useURL()`, and `useParams()`.
+The URL hooks (`useLocation()`, `usePathname()`, `useSearchQuery()`, `useHash()`, `useURL()`, `useParams()`, and `useRouter()`) read the current location and let you trigger navigation from React components.
 
-In contrast, the Module Router can be considered the core router for managing modules.
-With the Module Router, you can load page modules or fetch data from a specific page.
+The `router` instance manages page modules, layouts, static data caching, prefetching, view transitions, and scroll restoration.
 
 ## URL Router
 
@@ -32,32 +29,43 @@ This hook can only be used inside React components.
 ```ts
 const location = useLocation(); // href
 const pathname = usePathname(); // pathname
-const query = useSearchQuery(); // searchQuery
+const query = useSearchQuery(); // URLSearchParams
 ```
 
 ---
 
 ### `useParams()` <Badge type="warning">React Only</Badge>
 
-Returns the parameters of a dynamic route.
-It is built on top of `useLocation()`.
+Returns the parameters of a dynamic or catch-all route.
+When `.sendary/routes.d.ts` is referenced in `env.d.ts`, you can pass the route pattern as a generic for typed params:
 
 ```ts
-const params = useParams();
+const params = useParams<"/post/[id]">();
+// params.id is typed as string
 ```
 
-This hook can also be used inside special files such as `_layout`.
+This hook can also be used inside `_layout`.
 
 ---
 
 ### `useRouter()` <Badge type="warning">React Only</Badge>
 
-Provides router utilities for URL navigation.
-It is also based on `useLocation()`.
+Provides router utilities for programmatic URL navigation.
+Both `push()` and `replace()` automatically load the target page module, nested layouts, and static data before committing history state. If another navigation starts while one is still in flight, the stale navigation is cancelled.
 
-```ts
-const { location, push, replace } = useRouter();
+```tsx
+function NextPageButton({ href }: { href: string }) {
+  const { push } = useRouter();
+
+  return (
+    <button onClick={() => push(href)}>
+      Next page
+    </button>
+  );
+}
 ```
+
+Browser Back/Forward (`popstate`) also loads the target route before committing the update, so uncached history entries never fail with a missing module error.
 
 ---
 
@@ -81,11 +89,26 @@ const url = useURL();
 
 ## Module Router
 
-<Box type="warning">
-  The value returned by `useRouter()` is the URL Router, while `router` refers
-  to the Module Router. They are completely different instances, so be careful
-  not to confuse them.
-</Box>
+### `push()` & `replace()`
+
+Loads the target route and updates browser history. Pass `{ viewTransition: true }` to wrap the update in `document.startViewTransition()` when supported by the browser:
+
+```ts
+await router.push("/about", { viewTransition: true });
+await router.replace("/login");
+```
+
+You can also enable View Transitions globally for all navigations:
+
+```ts
+router.viewTransitions = true;
+```
+
+---
+
+### Scroll Restoration
+
+Sendary automatically saves the scroll position per history entry before navigating. When using browser Back/Forward (`popstate`), it restores the previous scroll coordinates. Forward navigations scroll to `#hash` targets if present, or reset to the top of the page.
 
 ---
 
@@ -108,13 +131,13 @@ Loads all JavaScript page components.
 
 ### `findPage()`
 
-Takes a specific URL and retrieves information about the corresponding page (including the component, source file, etc.).
+Takes a specific URL and retrieves information about the corresponding page (including the component, source file, and nested layout chain).
 
 ---
 
 ### `prefetch()`
 
-Fetches the server data for a specific page.
+Fetches and caches the server data for a specific page. Concurrent calls for the same URL share a single in-flight request.
 
 ```ts
 router.prefetch("/");
@@ -126,9 +149,7 @@ router.prefetch("/");
 
 ### `goto()`
 
-Loads the page module and static props for a URL and caches both. It does not change the
-current URL or render the page. Combine it with `useRouter().push()` or
-`useRouter().replace()` for programmatic navigation.
+Loads the page module, nested layouts, and static props for a URL and caches them without changing the browser URL.
 
 ```ts
 await router.goto("/post/1");
@@ -136,11 +157,6 @@ await router.goto("/post/1");
 
 ## Server-side rendering
 
-During `vite build`, Sendary renders pages with a server implementation of
-`$sendary-router`. The URL hooks (`useLocation`, `usePathname`, `useSearchQuery`,
-`useHash`, `useURL`, and `useParams`) read the render context derived from the route and
-static params.
+During `vite build` (or hybrid SSR), Sendary renders pages with a server implementation of `$sendary-router` backed by `AsyncLocalStorage`. The URL hooks (`useLocation`, `usePathname`, `useSearchQuery`, `useHash`, `useURL`, and `useParams`) read the render context derived from the route and params.
 
-Browser-only operations such as `useRouter().push()`, `useRouter().replace()`, and
-`router.goto()` throw if called during static rendering. Call them from effects or event
-handlers instead.
+Browser-only operations such as `useRouter().push()`, `useRouter().replace()`, and `router.goto()` throw if called during SSR. Call them from effects or event handlers instead.

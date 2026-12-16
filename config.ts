@@ -1,4 +1,4 @@
-export type Post = Record<string, string>;
+﻿export type Post = Record<string, string>;
 
 export interface Category {
   name: string;
@@ -40,7 +40,11 @@ const config: Config[] = [
       },
       {
         name: "APIs",
-        posts: [{ "sendary-router": "Router" }],
+        posts: [
+          { "sendary-router": "Router" },
+          { content: "Content Collections" },
+          { server: "Server & Hybrid SSR" },
+        ],
       },
       {
         name: "Components",
@@ -75,7 +79,7 @@ const config: Config[] = [
       },
       {
         name: "Changelogs",
-        posts: [{ "1-0-0": "v1.0.0" }],
+        posts: [{ "1-1-0": "v1.1.0" }, { "1-0-0": "v1.0.0" }],
       },
       {
         name: "Changelogs (v0)",

@@ -1,4 +1,4 @@
-The `<Link />` component enables client-side navigation without triggering a full page reload.
+﻿The `<Link />` component enables client-side navigation without triggering a full page reload.
 
 ```tsx
 import { Link } from "sendary/Link";
@@ -12,9 +12,7 @@ export default function () {
   For bundle optimization, you can import components directly via `sendary/Link`. Importing from `sendary/components` is also supported for backward compatibility.
 </Box>
 
-External URLs are rendered as normal links and trigger a full-page navigation. Only same-origin links use Sendary's client-side router.
-
-Client-side navigation requires Sendary's client runtime. During static rendering the URL hooks still work, but browser navigation APIs are only available in the browser.
+External URLs are rendered as normal links and trigger a full-page navigation. Only same-origin links use Sendary's client-side router. Middle-clicks, modifier keys (`Ctrl`/`Cmd`/`Shift`/`Alt`), `target="_blank"`, and `download` links are left to the browser.
 
 ## External Assets & 404 Handling
 
@@ -25,14 +23,24 @@ If the target path is not a registered Sendary page, it might be a static file o
 
 ## Prefetch
 
-By default, the `<Link />` component pre-downloads the static data for the target page. This may lead to issues such as performance degradation and excessive network requests, so you can disable this prefetching if needed.
+By default, `<Link />` uses the `"hover"` strategy: it prefetches the target page's static data on `mouseEnter` or `focus` instead of fetching every link on render. Concurrent prefetch requests for the same URL are deduplicated automatically.
+
+You can customize the strategy with the `prefetch` prop:
+
+| Value        | Behavior                                              |
+| ------------ | ----------------------------------------------------- |
+| `"hover"` / `true` | (Default) Prefetch on hover or keyboard focus   |
+| `"viewport"` | Prefetch when the link enters the viewport (`IntersectionObserver`) |
+| `"eager"`    | Prefetch when the link mounts                         |
+| `false`      | Disable prefetching                                   |
 
 ```tsx
 export default function () {
   return (
-    <Link href="/" prefetch={false}>
-      This page will be loaded when Link clicked
-    </Link>
+    <>
+      <Link href="/docs" prefetch="viewport">Docs</Link>
+      <Link href="/about" prefetch={false}>About</Link>
+    </>
   );
 }
 ```
@@ -48,8 +56,9 @@ Use `preload` to add a preload hint for the target page's static data during SSR
 ## When you click
 
 1. Click the `<Link />`.
-2. If the link only changes the hash, let the browser handle it.
+2. Ignore middle-clicks, modified clicks, `target="_blank"`, `download`, or hash-only links.
 3. Run `props.onClick`; calling `preventDefault()` stops navigation.
 4. For an external URL, perform a normal full-page navigation.
-5. If the target is not a registered page, fetch it to check for a static asset: if it exists, perform a normal page navigation; if it returns 404, show the 404 error page.
-6. Otherwise, load the page module and static data, then push the new URL.
+5. Call `e.preventDefault()` synchronously before awaiting async handlers or data loading.
+6. If the target is not a registered page, fetch it to check for a static asset: if it exists, perform a normal page navigation; if it returns 404, show the 404 error page.
+7. Otherwise, load the page module and static data, then push the new URL.

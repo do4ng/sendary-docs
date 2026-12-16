@@ -1,4 +1,4 @@
-sendary generates static pages using its own compiler on top of Vite's build functionality.
+﻿sendary generates static pages using its own compiler on top of Vite's build functionality.
 
 ```bash
 vite build
@@ -19,7 +19,7 @@ hydration timing options.
 
 ## \$sendary-router
 
-`$sendary-router` uses browser features for client-side navigation. During SSR, Sendary provides a render context derived from the route file name and static params so URL hooks can render consistently.
+`$sendary-router` uses browser features for client-side navigation. During SSR, Sendary runs each render inside an `AsyncLocalStorage` context derived from the route and static params so URL hooks can render safely even when pages are rendered concurrently.
 
 1. Dynamic routes are determined by file names and `getStaticParams()`.
 
@@ -31,24 +31,58 @@ hydration timing options.
 
 `useLocation()`, `usePathname()`, `useParams()`, `useSearchQuery()`, and `useHash()` can read that SSR context from a rendered component. Browser navigation operations such as `useRouter().push()` and `router.goto()` are not available while Sendary is building static output.
 
-## Styles Asset
+## Styles & Assets
 
-Asset files like `.css` handled by Vite cannot be loaded on the server. Therefore, these files are ignored by the server.
+Asset files like `.css`, images, fonts, and Vite query imports (`?raw`, `?url`, `?inline`, `?sendary-img`) are forwarded to Vite on the client and ignored during server data evaluation. Path aliases configured in Vite's `resolve.alias` are also forwarded automatically into `pages/`.
 
 ## Data Fetching
 
-The way data is loaded also changes.
+In development mode, data is fetched on demand from `/.sendary/__page_data?page={URL}`.
 
-In development mode, data is fetched from a page in the form of `/.sendary/__page_data?page={URL}`, but in production mode, it is loaded from pre-generated static data in the `/data/` directory.
+In production mode:
+
+- The current page's static props are inlined directly into the generated HTML inside `<script id="__SENDARY_DATA__" type="application/json">` (with HTML-safe escaping), so initial hydration starts immediately without an extra network fetch.
+- The site-wide route data map is written once to `/data/manifest.json` and fetched lazily on the first client-side navigation or prefetch.
+
+## Configuration & Build Hooks
+
+You can configure page discovery, concurrency, and build lifecycle hooks in `sendary()`:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      pagesDir: "src/pages",
+      extensions: [".tsx", ".jsx", ".ts", ".js"],
+      ignore: ["draft.tsx", /^internal\//],
+      trailingSlash: "preserve", // "always" | "never" | "preserve"
+      compileOptions: {
+        buildConcurrency: 8,
+      },
+      onRoutesResolved(routes) {
+        console.log("Resolved routes:", routes.length);
+      },
+      onPageRendered({ route, html }) {
+        // Optionally inspect or transform rendered HTML
+        return html;
+      },
+      onBuildEnd({ outDir, routes }) {
+        console.log(`Built ${routes.length} pages into ${outDir}`);
+      },
+    }),
+  ],
+});
+```
 
 ## Build output and summary
 
 `vite build` writes the final HTML, `assets/`, and `data/` JSON files to Vite's `outDir`
-(default `dist`). After generating HTML, Sendary removes its temporary `client/`, `server/`,
-`manifest.js`, and `client.js` files from that directory.
-
-The `.sendary/` directory in the project root contains generated working data used during
-development and builds. Do not edit it directly.
+(default `dist`). Working intermediates stay in `.sendary/` and do not pollute `dist/`.
 
 Set `BUILD_SUMMARY=true` to print a report of the generated HTML, JavaScript, CSS, and
 static data sizes:

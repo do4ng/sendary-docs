@@ -1,35 +1,36 @@
-Sitemap generation is not yet implemented.  
-Try creating a sitemap manually for now.
+﻿Sendary can generate `sitemap.xml` and `robots.txt` automatically during `vite build`.
 
-## Example
+## Configuration
 
-```ts
-// ...
-import { writeFileSync } from "fs";
+Set `site` in `sendary()` to enable `sitemap.xml`. Add `robots: true` (or a rules object) to also write `robots.txt`:
 
-const baseURL = "https://.../";
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
 
 export default defineConfig({
   plugins: [
-    // ...
-    {
-      name: "build:sitemap",
-      apply: "build",
-      buildEnd() {
-        const sitemap: string[] = [];
-
-        sitemap.push('<?xml version="1.0" encoding="UTF-8"?>');
-        sitemap.push(
-          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        );
-        sitemap.push(`  <url>`);
-        sitemap.push(`    <loc>${baseURL}/</loc>`);
-        sitemap.push(`  </url>`);
-        sitemap.push("</urlset>");
-
-        writeFileSync(path.resolve("./dist/sitemap.xml"), sitemap.join("\n"));
+    react(),
+    sendary({
+      site: "https://example.com",
+      trailingSlash: "never",
+      sitemap: {
+        changefreq: "weekly",
+        priority: 0.8,
+        exclude: ["/draft", /^\/internal\//],
       },
-    },
+      robots: {
+        allow: ["/"],
+        disallow: ["/admin"],
+      },
+    }),
   ],
 });
 ```
+
+When `site` is set, `sitemap.xml` is written to Vite's `outDir` (default `dist`) with every rendered static route, automatically excluding `404` and special layout/error entries.
+
+If you configure Vite's `base` option (e.g. `base: "/blog/"`), both `sitemap.xml` URLs and the `Sitemap:` directive inside `robots.txt` include the base path automatically.
+
+To disable sitemap generation even when `site` is set, pass `sitemap: false`.

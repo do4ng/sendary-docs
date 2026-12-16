@@ -1,4 +1,4 @@
-## Test Locally
+﻿## Test Locally
 
 Before deploying, make sure your app works correctly in the local environment.
 
@@ -14,12 +14,33 @@ vite build
 vite preview
 ```
 
-## What you have to do
+## Subpath Deployments (`base`) & Trailing Slashes
 
-Each hosting provider has its own way of handling routing.  
-Since sendary generates static pages as `.html` files, some hosting services (especially those that don't support clean URLs) may not display pages correctly unless the proper routing configuration is set.
+If you deploy under a subpath such as GitHub Pages (`https://user.github.io/my-repo/`), set Vite's `base` option. Sendary prefixes generated asset links, data fetches, client routing, and `sitemap.xml` URLs automatically:
 
-Checking this in advance ensures your app will run smoothly after deployment.
+```ts [title="vite.config.ts"]
+export default defineConfig({
+  base: "/my-repo/",
+  plugins: [
+    react(),
+    sendary({
+      site: "https://user.github.io",
+      trailingSlash: "always",
+    }),
+  ],
+});
+```
+
+`trailingSlash` controls how HTML files are emitted:
+
+- `"always"` — writes `/about/index.html` and `/post/hello/index.html`
+- `"never"` — writes `/about.html` and `/post/hello.html`
+- `"preserve"` (default) — writes static pages as `index.html` in subdirectories and dynamic pages as `.html`
+
+## Hosting Providers
+
+Each hosting provider has its own way of handling clean URLs.
+Checking this in advance ensures your app runs properly after deployment.
 
 ### Netlify
 
@@ -34,3 +55,9 @@ Modify `vercel.json`:
   "cleanUrls": true
 }
 ```
+
+## Hybrid SSR & Server Adapters
+
+If your site includes on-demand SSR routes (`export const dynamic = true` or `getServerSideProps`), `sendary/server` provides a Fetch-API request handler along with thin adapters for Node, Cloudflare Workers, Vercel, and Netlify.
+
+See the [Server & Hybrid SSR](/docs/server) documentation for setup details.
