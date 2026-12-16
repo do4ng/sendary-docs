@@ -1,4 +1,4 @@
-import { Link } from "sendary/Link";
+﻿import { Link } from "sendary/Link";
 
 import site from "@/site.config";
 import { getPageTitle } from "@/lib/site";
@@ -38,37 +38,41 @@ export default function HomePage({
     <>
       <title>{getPageTitle()}</title>
 
-      <div className="product-container">
-        <div className="title">
-          {site.home.badge && (
-            <div className="hero-badge">
-              <span className="hero-badge-dot"></span>
-              <span>{site.home.badge}</span>
-            </div>
+      <section className="home-intro">
+        <div className="home-intro-inner">
+          <h1>{site.home.heading}</h1>
+          {site.home.description && (
+            <p className="home-lead">{site.home.description}</p>
           )}
 
-          <h1 dangerouslySetInnerHTML={{ __html: site.home.heading }}></h1>
+          <div className="home-actions">
+            {site.home.actions.map((action, index) => (
+              <Link
+                href={action.href}
+                key={action.href}
+                className={
+                  index === 0 ? "home-btn home-btn-primary" : "home-btn"
+                }
+              >
+                {action.label}
+              </Link>
+            ))}
 
-          {site.home.actions.length > 0 && (
-            <div className="actions">
-              {site.home.actions.map((action) => (
-                <Link href={action.href} key={action.href}>
-                  <button className="btn text">{action.label}</button>
-                </Link>
-              ))}
-            </div>
-          )}
+            {site.home.command && (
+              <code className="home-command">{site.home.command}</code>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
 
       {compiled && (
-        <div className="info-v3">
-          <div className="info-v3-content">
+        <section className="home-readme">
+          <div className="home-readme-inner">
             <div className="content-container post">
               <Content content={compiled}></Content>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </>
   );

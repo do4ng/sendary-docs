@@ -1,4 +1,4 @@
-export interface SiteAuthor {
+﻿export interface SiteAuthor {
   name: string;
   role?: string;
   avatar?: string;
@@ -39,21 +39,22 @@ export interface SiteConfig {
     template: string;
   };
 
-  /** Home page hero copy and content source. */
+  /** Home page intro copy and content source. */
   home: {
-    /** Raw Markdown/MDX URL rendered below the hero. Omit to hide it. */
+    /** Raw Markdown/MDX URL rendered below the intro. Omit to hide it. */
     readmeUrl?: string;
     badge?: string;
-    /** Hero heading. HTML is allowed for highlighted words. */
+    /** Heading shown at the top of the home page. */
     heading: string;
     description: string;
+    command?: string;
     actions: SiteLink[];
   };
 
   /** Copy used by the blog index. */
   blog: {
     title: string;
-    badge: string;
+    badge?: string;
     description: string;
     searchPlaceholder: string;
     /** Author used when a blog post does not define one. */
@@ -68,7 +69,7 @@ const site: SiteConfig = {
   name: "Sendary",
   badge: "docs",
   description:
-    "Sendary is a React-based framework for building modern web applications with Vite, supporting features such as file-based routing, SSG, and static generation.",
+    "Sendary is a Vite-plugin static site generator for React with file-based routing, island hydration, and optional server rendering.",
   url: "https://sendary.vercel.app",
   github: "https://github.com/zely-js/sendary",
   changelog: {
@@ -82,20 +83,19 @@ const site: SiteConfig = {
   home: {
     readmeUrl:
       "https://raw.githubusercontent.com/zely-js/sendary/refs/heads/main/README.md",
-    badge: "Next-Gen React SSG",
-    heading: 'The React <br/><span class="gra ">SSG Framework</span> <br/>',
+    heading: "Sendary",
     description:
-      "Build blazingly fast, modern documentation and content sites with React, Vite, and Island Architecture.",
+      "A Vite-plugin static site generator for React with file-based routing, client-side hydration, and optional server rendering.",
+    command: "npx create-sendary",
     actions: [
-      { label: "Getting Started", href: "/docs/installation" },
+      { label: "Get started", href: "/docs/installation" },
       { label: "Why Sendary", href: "/docs/why-sendary" },
     ],
   },
   blog: {
     title: "Blog",
-    badge: "Developer Blog",
-    description: "Updates, engineering insights, and release announcements.",
-    searchPlaceholder: "Search articles...",
+    description: "Release notes and updates on Sendary.",
+    searchPlaceholder: "Filter posts...",
     defaultAuthor: { name: "do4ng", role: "Maintainer" },
   },
   examples: [

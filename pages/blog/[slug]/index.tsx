@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "fs";
+﻿import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
 import { Link } from "sendary/Link";
@@ -59,59 +59,64 @@ export default function BlogPostPage({
 
       <div className="blog-article-container">
         <Link href="/blog" className="article-back-link">
-          <i className="ri-arrow-left-line"></i> Back to All Articles
+          <i className="ri-arrow-left-line"></i> Blog
         </Link>
 
         <header className="article-header">
           <div className="article-meta-row">
-            <span className="article-category">{target.category}</span>
-            <span className="article-date">{formatDate(target.date)}</span>
+            <time className="article-date">{formatDate(target.date)}</time>
+            {target.category && (
+              <>
+                <span className="article-meta-sep" aria-hidden="true">
+                  /
+                </span>
+                <span className="article-category">{target.category}</span>
+              </>
+            )}
+            {author?.name && (
+              <>
+                <span className="article-meta-sep" aria-hidden="true">
+                  /
+                </span>
+                <span className="article-author-name">{author.name}</span>
+              </>
+            )}
           </div>
 
           <h1>{target.title}</h1>
-          {author?.name && (
-            <div className="article-author-row">
-              <div className="article-author-info">
-                <span className="name">{author.name}</span>
-                {author.role && <span className="role">{author.role}</span>}
-              </div>
-            </div>
-          )}
         </header>
 
         <main className="content-container post">
           <Content content={compiled}></Content>
         </main>
 
-        <div className="article-footer-nav">
-          {previousPost ? (
-            <Link
-              href={`/blog/${getBlogSlug(previousPost)}`}
-              className="nav-card prev"
-            >
-              <span className="nav-label">
-                <i className="ri-arrow-left-line"></i> Previous Article
-              </span>
-              <span className="nav-title">{previousPost.title}</span>
-            </Link>
-          ) : (
-            <div />
-          )}
+        {(previousPost || nextPost) && (
+          <div className="article-footer-nav">
+            {previousPost ? (
+              <Link
+                href={`/blog/${getBlogSlug(previousPost)}`}
+                className="nav-card prev"
+              >
+                <span className="nav-label">Previous</span>
+                <span className="nav-title">{previousPost.title}</span>
+              </Link>
+            ) : (
+              <div />
+            )}
 
-          {nextPost ? (
-            <Link
-              href={`/blog/${getBlogSlug(nextPost)}`}
-              className="nav-card next"
-            >
-              <span className="nav-label">
-                Next Article <i className="ri-arrow-right-line"></i>
-              </span>
-              <span className="nav-title">{nextPost.title}</span>
-            </Link>
-          ) : (
-            <div />
-          )}
-        </div>
+            {nextPost ? (
+              <Link
+                href={`/blog/${getBlogSlug(nextPost)}`}
+                className="nav-card next"
+              >
+                <span className="nav-label">Next</span>
+                <span className="nav-title">{nextPost.title}</span>
+              </Link>
+            ) : (
+              <div />
+            )}
+          </div>
+        )}
       </div>
     </>
   );
