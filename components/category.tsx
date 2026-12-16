@@ -26,7 +26,9 @@ export function CategoryMenu({ category, hidden }: CategoryMenuProps) {
     ? findPostInSection(section, params?.slug ?? "")
     : { category: undefined };
 
-  const [hide, setHide] = useState(hidden);
+  const [hide, setHide] = useState(
+    hidden && activeCategory?.name !== category.name,
+  );
 
   useEffect(() => {
     if (activeCategory?.name === category.name) {

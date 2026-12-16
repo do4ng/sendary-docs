@@ -12,6 +12,7 @@ import config from "@/config";
 import { Header } from "@/components/header";
 import { CategoryMenu } from "@/components/category";
 import { DocsSearch } from "@/components/docs-search";
+import { prefetchSearchIndex } from "@/lib/docs-search";
 import { SENDARY_EVENTS, dispatchSendaryEvent } from "@/lib/events";
 import { findSectionByPath } from "@/lib/docs";
 import { applyTheme, readStoredTheme } from "@/lib/theme";
@@ -100,6 +101,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 className="docs-sidebar-search"
                 onClick={() => dispatchSendaryEvent(SENDARY_EVENTS.openSearch)}
+                onMouseEnter={prefetchSearchIndex}
+                onFocus={prefetchSearchIndex}
                 aria-label="Search documentation"
               >
                 <i className="ri-search-line"></i>

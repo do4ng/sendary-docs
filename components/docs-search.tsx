@@ -12,7 +12,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { getSearchTerms, searchDocs } from "@/lib/docs-search";
+import {
+  getCachedSearchIndex,
+  getSearchTerms,
+  loadSearchIndex,
+  searchDocs,
+  type LoadedSearchIndex,
+} from "@/lib/docs-search";
 import { dispatchSendaryEvent, SENDARY_EVENTS } from "@/lib/events";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
@@ -21,21 +27,23 @@ function escapeRegExp(value: string): string {
 }
 
 function Highlighted({ text, terms }: { text: string; terms: string[] }) {
-  if (terms.length === 0) return <>{text}</>;
+  if (terms.length === 0 || !text) return <>{text}</>;
 
-  const pattern = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
+  const sortedTerms = [...terms].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(
+    `(${sortedTerms.map(escapeRegExp).join("|")})`,
+    "gi",
+  );
 
   return (
     <>
-      {text
-        .split(pattern)
-        .map((part, index) =>
-          terms.includes(part.toLowerCase()) ? (
-            <mark key={`${part}-${index}`}>{part}</mark>
-          ) : (
-            part
-          ),
-        )}
+      {text.split(pattern).map((part, index) =>
+        terms.includes(part.toLowerCase()) ? (
+          <mark key={`${part}-${index}`}>{part}</mark>
+        ) : (
+          part
+        ),
+      )}
     </>
   );
 }
@@ -47,12 +55,43 @@ export function DocsSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [searchIndex, setSearchIndex] = useState<LoadedSearchIndex | null>(() =>
+    getCachedSearchIndex(),
+  );
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
-  const results = useMemo(() => searchDocs(query), [query]);
+  const fetchIndex = useCallback(() => {
+    const cached = getCachedSearchIndex();
+    if (cached) {
+      setSearchIndex(cached);
+      setLoadError(null);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError(null);
+
+    loadSearchIndex()
+      .then((loaded) => {
+        setSearchIndex(loaded);
+      })
+      .catch(() => {
+        setLoadError("Unable to load the search index.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const results = useMemo(
+    () => searchDocs(query, searchIndex),
+    [query, searchIndex],
+  );
   const terms = useMemo(() => getSearchTerms(query), [query]);
 
   useBodyScrollLock(open);
@@ -73,9 +112,10 @@ export function DocsSearch() {
   useEffect(() => {
     if (!open) return;
 
+    fetchIndex();
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [open]);
+  }, [open, fetchIndex]);
 
   // Close the dialog when the route changes.
   useEffect(() => {
@@ -121,6 +161,14 @@ export function DocsSearch() {
     }
   }, [activeIndex, results.length]);
 
+  useEffect(() => {
+    if (!open || !resultsRef.current) return;
+    const activeEl = resultsRef.current.querySelector<HTMLElement>(
+      `[data-search-index="${activeIndex}"]`,
+    );
+    activeEl?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open]);
+
   const handleInputKeyDown = async (
     event: React.KeyboardEvent<HTMLInputElement>,
   ) => {
@@ -149,8 +197,7 @@ export function DocsSearch() {
     if (event.key === "Enter" && results[activeIndex]) {
       event.preventDefault();
 
-      //  router.goto(`${results[activeIndex].entry.href}`);
-      locationRouter.push(`${results[activeIndex].entry.href}`);
+      locationRouter.push(results[activeIndex].entry.href);
       closeSearch();
     }
   };
@@ -207,7 +254,24 @@ export function DocsSearch() {
           aria-label="Documentation results"
           ref={resultsRef}
         >
-          {results.length > 0 ? (
+          {loading && !searchIndex ? (
+            <div className="docs-search-empty" role="status">
+              <i className="ri-loader-4-line docs-search-spinner" aria-hidden="true"></i>
+              <p>Loading search index…</p>
+            </div>
+          ) : loadError && !searchIndex ? (
+            <div className="docs-search-empty" role="alert">
+              <i className="ri-error-warning-line" aria-hidden="true"></i>
+              <p>{loadError}</p>
+              <button
+                type="button"
+                className="docs-search-retry"
+                onClick={fetchIndex}
+              >
+                Try again
+              </button>
+            </div>
+          ) : results.length > 0 ? (
             results.map(({ entry, snippet }, index) => (
               <Link
                 key={entry.href}
@@ -225,18 +289,31 @@ export function DocsSearch() {
                 <div className="docs-search-result-icon" aria-hidden="true">
                   <i
                     className={
-                      entry.section === "changelog"
-                        ? "ri-receipt-line"
-                        : "ri-book-open-line"
+                      entry.heading
+                        ? "ri-hashtag"
+                        : entry.section === "changelog"
+                          ? "ri-receipt-line"
+                          : "ri-book-open-line"
                     }
                   ></i>
                 </div>
 
                 <div className="docs-search-result-body">
                   <div className="docs-search-result-title">
-                    <Highlighted text={entry.title} terms={terms} />
+                    <Highlighted
+                      text={entry.heading || entry.title}
+                      terms={terms}
+                    />
                   </div>
                   <div className="docs-search-result-meta">
+                    {entry.heading ? (
+                      <>
+                        <span className="docs-search-result-page">
+                          <Highlighted text={entry.title} terms={terms} />
+                        </span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    ) : null}
                     {entry.sectionLabel}
                     <span aria-hidden="true">·</span>
                     {entry.category}

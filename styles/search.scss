@@ -269,6 +269,11 @@
   color: var(--text-400);
 }
 
+.docs-search-result-page {
+  font-weight: 500;
+  color: var(--text-300);
+}
+
 .docs-search-result-snippet {
   display: -webkit-box;
   margin: 0.35rem 0 0;
@@ -312,6 +317,41 @@
     display: inline-block;
     margin-top: 0.3rem;
     font-size: 0.78rem;
+  }
+}
+
+.docs-search-spinner {
+  animation: docsSearchSpin 0.9s linear infinite;
+}
+
+.docs-search-retry {
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-100);
+  cursor: pointer;
+  background: var(--bg-200);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    background: var(--bg-250);
+    border-color: var(--text-400);
+  }
+}
+
+@keyframes docsSearchSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
   }
 }
 

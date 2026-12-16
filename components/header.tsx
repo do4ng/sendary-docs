@@ -12,6 +12,7 @@ import { ThemeSelector } from "@/components/theme-selector";
 import docs from "@/docs";
 import site from "@/site.config";
 import { dispatchSendaryEvent, SENDARY_EVENTS } from "@/lib/events";
+import { prefetchSearchIndex } from "@/lib/docs-search";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { useTheme } from "@/lib/use-theme";
 
@@ -137,6 +138,8 @@ export function Header() {
           <button
             className="docs-search-box"
             onClick={() => dispatchSendaryEvent(SENDARY_EVENTS.openSearch)}
+            onMouseEnter={prefetchSearchIndex}
+            onFocus={prefetchSearchIndex}
             aria-label="Search documentation"
             aria-keyshortcuts="Control+K Meta+K"
           >
@@ -176,6 +179,8 @@ export function Header() {
             <button
               className="no-btn docs-search-trigger"
               onClick={() => dispatchSendaryEvent(SENDARY_EVENTS.openSearch)}
+              onMouseEnter={prefetchSearchIndex}
+              onFocus={prefetchSearchIndex}
               aria-label="Search documentation"
             >
               <i className="ri-search-line"></i>

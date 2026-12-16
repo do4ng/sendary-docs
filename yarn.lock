@@ -2953,10 +2953,10 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz#f50413fbe5a686c6379385b2e8789b61c124a3c7"
   integrity sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==
 
-sendary@^1.1.1:
-  version "1.1.1"
-  resolved "https://registry.yarnpkg.com/sendary/-/sendary-1.1.1.tgz#f3c9b1caf10ed3c95d02a302578a2c684107295f"
-  integrity sha512-SGi7jLl9wvYAmNVjTwVVRDPeXi/wwzFicVJizdL8a5alBeBj9EBOdRZz3RMAIx6sMUf3AK+hZOpxxCxIAVppCw==
+sendary@^1.1.2:
+  version "1.1.2"
+  resolved "https://registry.yarnpkg.com/sendary/-/sendary-1.1.2.tgz#7f4f2a472bad5579e7900814285c2359252154a9"
+  integrity sha512-WTRqV+zsz1RIP4iQ1SquFpuKS0DsDri1TWd8SWukzHCMtPYMz2rRW+jJDChbfBO9PwryUgwUzj0sXvMeppN7zA==
   dependencies:
     esbuild "^0.25.8"
     oxc-parser "^0.79.1"
