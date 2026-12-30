@@ -1,9 +1,16 @@
 # Sendary Documentation
 
-[Sendary](https://github.com/zely-js/sendary) Documentation Codebase.
+[Sendary](https://github.com/zely-js/sendary) documentation site powered by [`@sendary/docs`](https://github.com/zely-js/sendary).
 
-- 🚀 **MDX Support**
-- 🛠️ **Customizable Style**
-- 💻 **Desktop/Mobile View**
+- 🚀 **Zero-config CLI** (`sendary-docs dev` / `build` / `preview`)
+- 📝 **MDX Support** with syntax highlighting and built-in BM25 search
+- 📰 **Custom Blog Provider** powered by Supabase CMS
+- 💻 **Desktop/Mobile View** with light/dark themes
 
-> built with [sendary](https://sendary.vercel.app), [vitejs](https://vite.dev/), [scss](https://sass-lang.com/), etc...
+## Development
+
+```bash
+yarn dev
+yarn build
+yarn preview
+```
