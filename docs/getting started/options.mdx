@@ -1,0 +1,179 @@
+Pass an options object to the `sendary()` Vite plugin in your Vite configuration to configure page discovery, SEO output, SSR adapters, compiler behavior, and build lifecycle hooks.
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      pagesDir: "pages",
+      trailingSlash: "preserve",
+      adapter: "node",
+    }),
+  ],
+});
+```
+
+---
+
+## Plugin Options
+
+| Option           | Type                                | Default                   | Description                                                                       |
+| ---------------- | ----------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `pagesDir`       | `string \| string[]`                | `"pages"`                 | Directory or layered directories containing page files (later dirs override earlier ones on route collisions) |
+| `html`           | `string \| (() => string)`          | —                         | Custom HTML template used when `<cwd>/index.html` does not exist (supports `%head%` and `%body%`) |
+| `extensions`     | `string[]`                          | `[".tsx", ".jsx", ".ts", ".js"]` | File extensions treated as pages                                            |
+| `ignore`         | `Array<string \| RegExp>`           | `[]`                      | Additional patterns of files under pagesDir to ignore                             |
+| `site`           | `string`                            | —                         | Canonical site origin (e.g. `https://example.com`), used for sitemap and robots   |
+| `trailingSlash`  | `"always" \| "never" \| "preserve"` | `"preserve"`              | Controls trailing slash and HTML output naming policy                             |
+| `sitemap`        | `boolean \| SitemapOptions`         | true _(when site is set)_ | Generate sitemap.xml during production build (see [Sitemap](/docs/sitemap))       |
+| `robots`         | `boolean \| RobotsOptions`          | false                     | Generate robots.txt during production build (see [Sitemap](/docs/sitemap))        |
+| `adapter`        | `ServerAdapterOption`               | `"node"`                  | Target runtime adapter for the SSR server entrypoint (see [SSR](/docs/ssr))       |
+| `serverOutDir`   | `string`                            | `"<outDir>/server"`       | Output directory for SSR server files (use e.g. `"server"` on Netlify/Cloudflare/Vercel) |
+| `serverHeaders`  | `Record<string, string>`            | —                         | Default HTTP response headers applied to generated SSR and API responses          |
+| `vercel`         | `VercelAdapterOptions`              | `{}`                      | Extra Vercel adapter options (`entry` auto-wrapper, `checkRewrites` validation)   |
+| `netlify`        | `NetlifyAdapterOptions`             | `{}`                      | Extra Netlify adapter options (`entry` auto-wrapper, `checkRedirects` validation) |
+| `cloudflare`     | `CloudflareBuildAdapterOptions`     | `{}`                      | Extra Cloudflare adapter options (`checkRedirects` validation for SPA routes)     |
+| `preload`        | `false \| "idle"`                   | `false`                   | Automatically preload all page chunks via `requestIdleCallback` after hydration   |
+| `ssrCache`       | `boolean \| SSRCacheOptions`        | `false`                   | Client-side in-memory cache & navigation mode for SSR pages (see [Client-Side SSR Cache](/docs/ssr#client-side-ssr-cache)) |
+| `compileOptions` | `CompileOptions`                    | `{}`                      | Low-level options forwarded to the page compiler                                  |
+
+```ts [title="vite.config.ts"]
+sendary({
+  pagesDir: "src/pages",
+  extensions: [".tsx", ".jsx", ".ts", ".js"],
+  ignore: ["draft.tsx", /^internal\//],
+  site: "https://example.com",
+  trailingSlash: "always",
+  sitemap: {
+    changefreq: "weekly",
+    priority: 0.8,
+    exclude: ["/404", /^\/internal\//],
+  },
+  robots: {
+    allow: ["/"],
+    disallow: ["/internal/"],
+  },
+  adapter: "vercel",
+  serverOutDir: "dist/server",
+  serverHeaders: {
+    "Cache-Control": "private, no-store",
+    Vary: "Cookie",
+  },
+  vercel: {
+    entry: true,
+    checkRewrites: true,
+  },
+  netlify: {
+    entry: true,
+    checkRedirects: true,
+  },
+  cloudflare: {
+    checkRedirects: true,
+  },
+  preload: "idle",
+  ssrCache: {
+    ttl: 30_000,
+    maxEntries: 50,
+    staleWhileRevalidate: true,
+    prefetch: false,
+    clientNavigation: "fetch", // "fetch" | "skip" | "background"
+  },
+});
+```
+
+---
+
+## Compiler Options
+
+Use `compileOptions` to configure Sendary's dual-target [esbuild](https://www.npmjs.com/package/esbuild) page compiler:
+
+| Option                | Type                                                     | Default                        | Description                                                                              |
+| --------------------- | -------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `outdir`              | `string`                                                 | `".sendary"`                   | Output directory for compiled intermediate modules                                       |
+| `assetsExtensions`    | `string[]`                                               | `[]`                           | Extra stylesheet/asset extensions ignored in server builds (see [Styling](/docs/styling)) |
+| `sourcemap`           | `boolean`                                                | true in dev, false in build    | Emit inline sourcemaps during page compilation                                           |
+| `buildConcurrency`    | `number`                                                 | —                              | Maximum concurrency for static props and HTML generation                                 |
+| `ignoreSideEffects`   | `boolean`                                                | false                          | Mark external modules as side-effect free unless listed in preserveSideEffects           |
+| `preserveSideEffects` | `string[]`                                               | `[]`                           | Modules that keep their side effects when ignoreSideEffects is enabled                   |
+| `aliases`             | `Array<{ find: string \| RegExp; replacement: string }>` | `[]`                           | Additional path aliases merged with Vite's `resolve.alias`                               |
+| `pagesDir`            | `string \| string[]`                                     | `"pages"`                      | Override pagesDir directly for the page compiler (supports layered directories)          |
+| `extensions`          | `string[]`                                               | `[".tsx", ".jsx", ".ts", ".js"]` | Override page file extensions for the page compiler                                    |
+| `ignore`              | `Array<string \| RegExp>`                                | `[]`                           | Additional ignore patterns for page discovery                                            |
+| `external`            | `string[]`                                               | `[]`                           | Additional module specifiers marked external in page/API esbuild bundles                 |
+| `esbuildPlugins`      | `import("esbuild").Plugin[]`                             | `[]`                           | Additional esbuild plugins appended to page/API compilation builds                       |
+
+```ts [title="vite.config.ts"]
+sendary({
+  compileOptions: {
+    buildConcurrency: 8,
+    assetsExtensions: [".customcss"],
+    sourcemap: false,
+  },
+});
+```
+
+---
+
+## Build Hooks
+
+Sendary provides three async-capable hooks to inspect or transform build output during Vite build:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      onRoutesResolved(routes) {
+        console.log("Resolved routes:", routes.length);
+      },
+      onPageRendered({ route, html }) {
+        // Optionally inspect or transform rendered HTML
+        return html;
+      },
+      onBuildEnd({ outDir, routes, ssrRoutes, serverEntry, serverFile }) {
+        console.log(
+          `Built ${routes.length} static routes and ${ssrRoutes?.length ?? 0} SSR routes into ${outDir}`,
+        );
+      },
+    }),
+  ],
+});
+```
+
+### onRoutesResolved
+
+Called after all static routes have been resolved and before HTML rendering begins.
+
+- **routes** (`string[]`) — List of resolved static route paths.
+
+### onPageRendered
+
+Called after each static HTML page is rendered. Return a string to replace the final HTML written to disk, or return nothing to keep it unchanged.
+
+| Field      | Type     | Description                        |
+| ---------- | -------- | ---------------------------------- |
+| `route`    | `string` | Route path being rendered          |
+| `html`     | `string` | Rendered HTML document string      |
+| `filePath` | `string` | Destination HTML file path on disk |
+
+### onBuildEnd
+
+Called once after static HTML, data files, SEO files, and optional SSR server bundles have been written.
+
+| Field            | Type                             | Description                                                   |
+| ---------------- | -------------------------------- | ------------------------------------------------------------- |
+| `outDir`         | `string`                         | Resolved output directory path                                |
+| `routes`         | `string[]`                       | Generated static route paths                                  |
+| `ssrRoutes`      | `string[] \| undefined`          | Generated SSR route patterns (when SSR routes exist)          |
+| `serverOutDir`   | `string \| undefined`            | Resolved SSR server output directory (when SSR routes exist)  |
+| `serverEntry`    | `string \| undefined`            | Path to `entry.mjs` (when SSR routes exist)                   |
+| `serverFile`     | `string \| undefined`            | Path to the generated adapter file (when adapter is not none) |
+| `staticManifest` | `Record<string, string \| null>` | Map of static route paths to their data JSON paths (or null)  |

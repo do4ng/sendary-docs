@@ -1,0 +1,253 @@
+`@sendary/docs` is a VitePress-like documentation framework powered by [Sendary](https://github.com/zely-js/sendary). Create a `docs.config.ts` file and your Markdown/MDX documents — no `index.html`, `vite.config.ts`, or `pages/` directory is required.
+
+It ships with built-in MDX compilation and Shiki syntax highlighting (`rehype-pretty-code`), a responsive light/dark theme, table of contents, BM25 full-text search (`/search-index.json`), `sitemap.xml` and `llms.txt` generation, and optional blog support.
+
+---
+
+## Installation
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/docs react react-dom
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/docs react react-dom
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/docs react react-dom
+    ```
+  </TabItem>
+</Tabs>
+
+Add scripts to your `package.json`:
+
+```json [title="package.json"]
+{
+  "scripts": {
+    "dev": "sendary-docs dev",
+    "build": "sendary-docs build",
+    "preview": "sendary-docs preview"
+  }
+}
+```
+
+---
+
+## CLI Usage
+
+```bash
+sendary-docs [dev|build|preview] [root] [options]
+```
+
+| Command   | Description                                        |
+| --------- | -------------------------------------------------- |
+| `dev`     | Start the documentation dev server (default)       |
+| `build`   | Build the static documentation site                |
+| `preview` | Preview the built static output                    |
+
+### Flags
+
+| Flag                  | Description                                      |
+| --------------------- | ------------------------------------------------ |
+| `-c, --config <path>` | Explicit path to the config file                 |
+| `-p, --port <port>`   | Server port                                      |
+| `--host [host]`       | Specify hostname or expose on the network        |
+| `--open`              | Open the browser on startup                      |
+| `--outDir <dir>`      | Output directory for `build`                     |
+| `--base <path>`       | Public base path                                 |
+| `-h, --help`          | Show CLI help                                    |
+| `-v, --version`       | Show CLI version                                 |
+
+---
+
+## Configuration
+
+`@sendary/docs` automatically discovers the first matching config file in your project root:
+
+- `docs.config.{ts,mts,js,mjs}`
+- `sendary-docs.config.{ts,mts,js,mjs}`
+- `.sendary-docs/config.{ts,mts,js,mjs}`
+
+Use `defineConfig` for type-safe configuration:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+
+export default defineConfig({
+  name: "My Project",
+  badge: "docs",
+  description: "Fast documentation powered by Sendary.",
+  url: "https://docs.example.com",
+  github: "https://github.com/example/my-project",
+  home: {
+    heading: "My Project",
+    description: "Zero-config documentation built with Sendary.",
+    command: "npm install my-project",
+    readme: "./README.md",
+    actions: [{ label: "Get started", href: "/docs/intro" }],
+  },
+  sections: [
+    {
+      title: "docs",
+      icon: "book-open-line",
+      target: "intro",
+      categories: [
+        {
+          name: "Overview",
+          posts: [{ intro: "Introduction" }],
+        },
+      ],
+    },
+  ],
+});
+```
+
+### Options
+
+| Option        | Type                                          | Default                                | Description                                                                                 |
+| ------------- | --------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `name`        | `string`                                      | _required_                             | Brand name shown in the header and browser title                                            |
+| `badge`       | `string`                                      | —                                      | Small badge displayed next to the brand name                                                |
+| `description` | `string`                                      | `""`                                   | Site description used in metadata and `llms.txt`                                            |
+| `url`         | `string`                                      | `""`                                   | Canonical production URL without a trailing slash                                           |
+| `lang`        | `string`                                      | `"en"`                                 | HTML `lang` attribute                                                                       |
+| `github`      | `string`                                      | —                                      | Repository URL used in header and feedback links                                            |
+| `changelog`   | `{ label: string; href: string }`             | —                                      | Optional changelog shortcut in the header                                                   |
+| `title`       | `{ default?: string; template?: string }`     | `{ default: name, template: "%s - " + name }` | Browser `<title>` defaults and template                                              |
+| `head`        | `string[]`                                    | `[]`                                   | Extra raw HTML tags injected into `<head>`                                                  |
+| `home`        | `DocsHomeConfig`                              | `{ heading: name, description, actions: [] }` | Home page heading, description, CTA actions, command, and optional local/remote `readme` |
+| `nav`         | `DocsNavItem[]`                               | Derived from `sections`                | Top navigation links and popover menus                                                      |
+| `sections`    | `DocsSectionConfig[]`                         | _required_                             | Documentation sections and sidebar categories                                               |
+| `blog`        | `boolean \| DocsBlogConfig`                   | `false`                                | Enable local Markdown/MDX blog or plug in a custom `provider`                               |
+| `examples`    | `string[]`                                    | `[]`                                   | Extra Markdown lines appended to generated `llms.txt`                                       |
+| `search`      | `boolean`                                     | `true`                                 | Generate `/search-index.json` and enable the BM25 search modal (`Ctrl/Cmd + K`)             |
+| `sitemap`     | `boolean`                                     | `true` _(when `url` is set)_           | Generate `sitemap.xml` during build                                                         |
+| `llms`        | `boolean`                                     | `true`                                 | Generate `llms.txt` during build                                                            |
+| `mdx`         | `DocsMdxConfig`                               | —                                      | Shiki `codeTheme`, extra `remarkPlugins`/`rehypePlugins`, and custom `components` module    |
+| `theme`       | `DocsThemeConfig`                             | `{ defaultMode: "dark", styles: [] }`  | Default color mode (`"dark" \| "white"`), extra CSS files, and optional `layoutSlot`        |
+| `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                  | Extra options forwarded to the `sendary()` Vite plugin                                      |
+| `vite`        | `ViteUserConfig`                              | —                                      | Extra Vite configuration merged when running via the CLI                                    |
+
+Each section accepts either `categories` or `category`, and each post entry supports either `{ [slug]: "Title" }` or `{ slug: "slug", title: "Title" }`.
+
+---
+
+## Content Structure & MDX
+
+By default, a section reads `.mdx` or `.md` files from `<root>/<directory>/<category>/<slug>.{mdx,md}` (falling back to `<root>/<directory>/<slug>.{mdx,md}`), where `directory` defaults to `section.title.toLowerCase()`.
+
+### Built-in MDX Components
+
+- `<Box type="info | warning | error | tip" title="...">` — Callout container
+- `<Badge type="info | warning | error | tip">` — Inline status badge
+- `<Tabs>` with `<TabItem id="npm">` — Tabbed content switcher
+
+### Custom MDX Components
+
+Point `mdx.components` to a module exporting `components` (or a default object) to override or add MDX components:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  mdx: {
+    codeTheme: {
+      dark: "github-dark",
+      light: "github-light",
+    },
+    components: "./mdx/components.tsx",
+  },
+});
+```
+
+---
+
+## Blog Support
+
+Blog routes (`/blog` and `/blog/[slug]`) are disabled by default.
+
+### Local Markdown / MDX
+
+Enable `blog: true` (or pass a config object) to load `.md` and `.mdx` files with frontmatter from `<root>/blog` (or a custom `blog.dir`):
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    dir: "blog",
+    title: "Blog",
+    description: "Release notes and updates.",
+    defaultAuthor: { name: "Maintainer" },
+  },
+});
+```
+
+### Custom Provider
+
+Supply a `provider` object with `listPosts()` and `getPost(slug)` to fetch posts from an external CMS (for example, Supabase or Notion):
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
+
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    provider: {
+      listPosts: fetchBlogPosts,
+      getPost: fetchBlogPostDetail,
+    },
+  },
+});
+```
+
+---
+
+## Customization
+
+### Theme Styles & Layout Slot
+
+Customize styling and inject global UI (such as analytics) without replacing the layout:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  theme: {
+    defaultMode: "dark",
+    styles: ["./styles/custom.css"],
+    layoutSlot: "./components/analytics.tsx",
+  },
+});
+```
+
+### Overriding or Adding Pages
+
+`@sendary/docs` uses Sendary's layered `pagesDir` support. If your project contains a `pages/` directory, any matching route (such as `pages/index.tsx`) overrides the built-in page, and new files add extra routes automatically.
+
+---
+
+## Using as a Vite Plugin
+
+If you prefer managing your own `vite.config.ts`, use `sendaryDocs()` directly:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendaryDocs } from "@sendary/docs";
+
+export default defineConfig({
+  plugins: [react(), sendaryDocs()],
+});
+```
+
+For full control over low-level Sendary options, see [Options](/docs/options).
