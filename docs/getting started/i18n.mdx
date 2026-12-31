@@ -1,0 +1,159 @@
+`@sendary/i18n` provides zero-dependency internationalization (i18n) routing, translation helpers, and React components for Sendary applications.
+
+## Installation
+
+Install `@sendary/i18n` alongside Sendary, Vite, and React:
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/i18n
+    ```
+  </TabItem>
+</Tabs>
+
+## Setup Vite Plugin
+
+Register `sendaryI18n()` in `vite.config.ts` alongside `sendary()`:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+import { sendaryI18n } from "@sendary/i18n";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendaryI18n({
+      defaultLocale: "en",
+      locales: ["en", "ko"],
+      prefixDefaultLocale: false,
+      labels: { en: "English", ko: "한국어" },
+      htmlLangs: { en: "en", ko: "ko" },
+      messagesDir: "messages", // loads messages/en.json, messages/ko.json
+      site: "https://example.com",
+    }),
+    sendary(),
+  ],
+});
+```
+
+You can also pass inline translation dictionaries via `messages` (merged on top of `messagesDir` JSON files):
+
+```ts
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  messages: {
+    en: { home: { title: "Welcome, {name}!" } },
+    ko: { home: { title: "환영합니다, {name}!" } },
+  },
+});
+```
+
+### TypeScript Setup
+
+Add `@sendary/i18n/env.d.ts` to `env.d.ts` to load virtual module types for `$sendary-i18n-config`:
+
+```ts [title="env.d.ts"]
+import "sendary/env.d.ts";
+import "@sendary/i18n/env.d.ts";
+```
+
+## Client Hooks & Components
+
+Import hooks and components from `@sendary/i18n/client`:
+
+- `useLocale()` — returns the active locale code derived from the current URL.
+- `useTranslations(namespace?)` — returns a `t(key, params?)` translator with `{param}` interpolation and automatic fallback to `defaultLocale`.
+- `useI18n()` — returns `{ locale, defaultLocale, locales, labels, htmlLang, dir, pathname, barePathname, t, localizePath, getSwitchLocalePath, switchLocale }`.
+- `<LocaleLink href="/about" locale?="ko">` — wraps `sendary/Link` and automatically prefixes internal links with the active locale.
+- `<LocaleSwitcher />` — renders accessible language switch links preserving the current pathname, query, and hash.
+- `<I18nHtmlSync />` — keeps `document.documentElement.lang` and `dir` synchronized during client-side navigation.
+
+```tsx [title="pages/index.tsx"]
+import { I18nHtmlSync, LocaleLink, LocaleSwitcher, useTranslations } from "@sendary/i18n/client";
+
+export default function Home() {
+  const t = useTranslations("home");
+
+  return (
+    <main>
+      <I18nHtmlSync />
+      <LocaleSwitcher />
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <LocaleLink href="/about">About</LocaleLink>
+    </main>
+  );
+}
+```
+
+## Using `locale` in `getStaticProps` & `getStaticParams`
+
+Sendary automatically expands routes across your configured locales without recompiling page modules and passes `locale`, `defaultLocale`, and `locales` to data loaders:
+
+```tsx [title="pages/project.tsx"]
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export async function getStaticProps({ locale }: { locale?: string }) {
+  const file = locale === "ko" ? "projects.ko.mdx" : "projects.mdx";
+  return { content: readFileSync(join(process.cwd(), "content", file), "utf-8") };
+}
+```
+
+## Pure Helpers (`@sendary/i18n/shared`)
+
+If you only need isomorphic URL or formatting helpers (without importing `$sendary-i18n-config` or Node built-ins), import from `@sendary/i18n/shared`:
+
+```ts
+import {
+  detectLocaleFromPath,
+  stripLocaleFromPath,
+  localizePath,
+  getSwitchLocalePath,
+  formatMessage,
+} from "@sendary/i18n/shared";
+```
+
+## Using i18n with `@sendary/docs`
+
+`@sendary/docs` integrates `@sendary/i18n` natively via the `i18n` option in `docs.config.ts`:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+
+export default defineConfig({
+  name: "My Docs",
+  url: "https://docs.example.com",
+  sections: [...],
+  i18n: {
+    defaultLocale: "en",
+    prefixDefaultLocale: false,
+    fallbackToDefault: true,
+    locales: {
+      en: { label: "English", lang: "en" },
+      ko: {
+        label: "한국어",
+        lang: "ko",
+        description: "한국어 문서 설명",
+        sections: [...],
+        ui: { searchDocs: "문서 검색..." },
+      },
+    },
+  },
+});
+```
+
+Place translated Markdown/MDX files under `locales/<locale>/<section>/<category>/<slug>.mdx`. Missing files fall back to the default locale when `fallbackToDefault` is `true`, and `@sendary/docs` automatically emits per-locale search indexes (`search-index.ko.json`), `hreflang` tags, and a header language selector.

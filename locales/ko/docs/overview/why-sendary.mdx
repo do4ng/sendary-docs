@@ -1,0 +1,39 @@
+Sendary는 Vite 플러그인으로 만들어진 React용 SSR/SSG 프레임워크입니다.
+
+## SSR/SSG
+
+Sendary는 SSR과 SSG를 모두 지원합니다.  
+기본적으로 페이지를 정적 페이지로 간주하여 SSG로 빌드하며, SSR이 필요한 페이지가 감지되면 해당 페이지가 자연스럽게 동작하도록 빌드 전략을 자동으로 조정합니다.
+
+---
+
+### 정적 사이트 생성 (SSG)
+
+Sendary는 SSG를 최우선으로 설계되었습니다.
+
+디렉토리 구조를 기반으로 라우트를 자동 생성하고, SSR이 필요 없는 모든 페이지를 빌드 시점에 사전 렌더링합니다.  
+블로그나 제품 소개 페이지처럼 매 요청마다 서버에서 페이지를 생성할 필요가 없는 정적 사이트에 최적화되어 있습니다.
+
+<Box type="info">[SSG 문서](/ko/docs/static-props)를 참고하세요.</Box>
+
+---
+
+### 서버 사이드 렌더링 (SSR)
+
+SSR 모드도 함께 지원합니다.
+
+매 요청마다 서버에서 동적으로 렌더링해야 하는 페이지에 유용합니다.
+
+<Box type="info">[SSR 문서](/ko/docs/ssr)를 참고하세요.</Box>
+
+## 순수 Vite 플러그인
+
+Sendary는 [esbuild](https://esbuild.github.io/)와 [oxc-parser](https://oxc.rs/docs/guide/usage/parser.html)에만 의존하며 Vite(6 또는 7)와 React(18 또는 19)에서 동작합니다. Vite를 감싸는 래퍼가 아니라 플러그인이기 때문에 기존 `vite.config.ts`, 별칭(alias), CSS 설정 및 다른 Vite 플러그인을 별도 설정 없이 그대로 사용할 수 있습니다.
+
+## 예제
+
+이 문서 사이트를 비롯해 아래 프로젝트에서 Sendary가 사용되고 있습니다:
+
+- [Development Docs](https://zely.vercel.app) ([GitHub](https://github.com/do4ng/website))
+- [Blog](https://do4ng.vercel.app) ([GitHub](https://github.com/do4ng/do4ng.github.io))
+- [Markdown CMS](https://contunty.vercel.app) ([GitHub](https://github.com/do4ng/contunty))

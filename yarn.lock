@@ -714,12 +714,11 @@
   resolved "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.68.3.tgz#dfe03887e5935588cde7a9c3c61928a23663ac4f"
   integrity sha512-ADb1Uz2MNM0sxVpAlMNdQG16Hw4sgW1aqVL7NeqBMpcZeiHb192d7W6shZdMQs33D+w9ihDYBBPsYqqc4MlD8w==
 
-"@sendary/docs@^0.1.0":
+"@sendary/docs@../sendary/packages/docs":
   version "0.1.0"
-  resolved "https://registry.yarnpkg.com/@sendary/docs/-/docs-0.1.0.tgz#b15270af5b45055654aaaf35a694540f7c766492"
-  integrity sha512-wGx07fo8DO2o6fpBU7Ajeq8a+BvX5gicvMt7VuNmXI0EdZLAvqNeMiooEztxOd9dxul5GeY7qINQ68zOOpY4bQ==
   dependencies:
     "@mdx-js/mdx" "^3.0.0"
+    "@sendary/i18n" "^0.1.0"
     "@vitejs/plugin-react" "^4.7.0"
     animaux "^0.1.0"
     rehype-pretty-code "^0.13.1"
@@ -727,6 +726,9 @@
     remixicon "^4.0.0"
     sendary "^2.0.0-beta.7"
     shiki "^1.2.2"
+
+"@sendary/i18n@../sendary/packages/i18n", "@sendary/i18n@^0.1.0":
+  version "0.1.0"
 
 "@shikijs/core@1.29.2":
   version "1.29.2"
@@ -2377,10 +2379,8 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz#f50413fbe5a686c6379385b2e8789b61c124a3c7"
   integrity sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==
 
-sendary@^2.0.0-beta.7:
+sendary@../sendary/packages/sendary, sendary@^2.0.0-beta.7:
   version "2.0.0-beta.7"
-  resolved "https://registry.yarnpkg.com/sendary/-/sendary-2.0.0-beta.7.tgz#4944d073e0ed2e9ccfe7fc448ea5eb8ac5ee4ff8"
-  integrity sha512-8kQHlkOHT8dZMsqELk+f7fIAuO10CqEL4Hvx4SQV6d/B42T4h/SEj0YlWPHW0Ontfq3W2Y8Hg70Qkcr2aJqKkQ==
   dependencies:
     esbuild "^0.25.8"
     oxc-parser "^0.79.1"

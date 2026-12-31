@@ -42,6 +42,7 @@ const config: Config[] = [
           { options: "Options" },
           { deploy: "Deploy" },
           { sitemap: "Sitemap" },
+          { i18n: "Internationalization (i18n)" },
         ],
       },
       {

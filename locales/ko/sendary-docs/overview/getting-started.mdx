@@ -1,0 +1,66 @@
+`@sendary/docs`는 [Sendary](https://github.com/zely-js/sendary) 기반의 VitePress 스타일 문서 프레임워크입니다. `docs.config.ts` 파일과 Markdown/MDX 문서만 작성하면 별도의 `index.html`, `vite.config.ts`, `pages/` 디렉토리 없이 바로 문서 사이트를 만들 수 있습니다.
+
+기본 제공 기능:
+
+- **제로 설정 CLI**: `sendary-docs dev`, `sendary-docs build`, `sendary-docs preview`
+- **MDX & Shiki 구문 강조**: `@mdx-js/mdx`, `remark-gfm`, `rehype-pretty-code` 내장
+- **전문 검색**: `/search-index.json`(및 로케일별 인덱스)으로 제공되는 BM25 역인덱스와 `Ctrl/Cmd + K` 모달
+- **SEO & AI 검색 지원**: `sitemap.xml`(`hreflang` 포함) 및 `llms.txt` 자동 생성
+- **반응형 UI & 테마**: 라이트/다크 테마, 모바일 드로어, 스크롤 연동 목차
+- **선택적 블로그**: 로컬 Markdown/MDX 포스트 지원 및 커스텀 CMS `provider` 연동
+- **다국어 (i18n)**: `@sendary/i18n` 내장 통합, 문서 폴백, 로케일별 검색 인덱스 및 헤더 언어 선택기
+
+## 설치
+
+`create-sendary`로 새 문서 사이트를 생성할 수 있습니다:
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm create sendary@latest my-docs -- --docs
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn create sendary my-docs --docs
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm create sendary my-docs --docs
+    ```
+  </TabItem>
+</Tabs>
+
+또는 기존 프로젝트에 직접 설치하세요:
+
+```bash
+yarn add @sendary/docs react react-dom
+```
+
+`package.json`에 스크립트를 추가하세요:
+
+```json [title="package.json"]
+{
+  "scripts": {
+    "dev": "sendary-docs dev",
+    "build": "sendary-docs build",
+    "preview": "sendary-docs preview"
+  }
+}
+```
+
+## 최소 프로젝트 구조
+
+```text
+my-docs/
+├── docs/
+│   └── overview/
+│       └── intro.mdx
+├── docs.config.ts
+└── package.json
+```
+
+`docs.config.ts`를 생성하고 `yarn dev`를 실행하면 즉시 문서 사이트를 확인할 수 있습니다.
+
+자세한 설정 옵션은 [Configuration](/ko/sendary-docs/configuration)을 참고하세요.

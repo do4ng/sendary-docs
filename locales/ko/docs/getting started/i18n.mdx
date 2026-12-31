@@ -1,0 +1,159 @@
+`@sendary/i18n`은 Sendary 애플리케이션을 위한 의존성 없는 다국어(i18n) 라우팅, 번역 헬퍼 및 React 컴포넌트를 제공합니다.
+
+## 설치
+
+Sendary, Vite, React와 함께 `@sendary/i18n`을 설치하세요:
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/i18n
+    ```
+  </TabItem>
+</Tabs>
+
+## Vite 플러그인 설정
+
+`vite.config.ts`에 `sendary()`와 함께 `sendaryI18n()`을 등록하세요:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+import { sendaryI18n } from "@sendary/i18n";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendaryI18n({
+      defaultLocale: "en",
+      locales: ["en", "ko"],
+      prefixDefaultLocale: false,
+      labels: { en: "English", ko: "한국어" },
+      htmlLangs: { en: "en", ko: "ko" },
+      messagesDir: "messages", // messages/en.json, messages/ko.json 로드
+      site: "https://example.com",
+    }),
+    sendary(),
+  ],
+});
+```
+
+`messages` 옵션으로 인라인 번역 사전을 전달할 수도 있습니다 (`messagesDir` JSON 파일 위에 병합됩니다):
+
+```ts
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  messages: {
+    en: { home: { title: "Welcome, {name}!" } },
+    ko: { home: { title: "환영합니다, {name}!" } },
+  },
+});
+```
+
+### TypeScript 설정
+
+`$sendary-i18n-config` 가상 모듈 타입을 로드하려면 `env.d.ts`에 `@sendary/i18n/env.d.ts`를 추가하세요:
+
+```ts [title="env.d.ts"]
+import "sendary/env.d.ts";
+import "@sendary/i18n/env.d.ts";
+```
+
+## 클라이언트 훅과 컴포넌트
+
+`@sendary/i18n/client`에서 훅과 컴포넌트를 가져와 사용할 수 있습니다:
+
+- `useLocale()` — 현재 URL에서 감지된 활성 로케일 코드를 반환합니다.
+- `useTranslations(namespace?)` — `{param}` 보간 및 `defaultLocale` 폴백을 지원하는 `t(key, params?)` 함수를 반환합니다.
+- `useI18n()` — `{ locale, defaultLocale, locales, labels, htmlLang, dir, pathname, barePathname, t, localizePath, getSwitchLocalePath, switchLocale }` 객체를 반환합니다.
+- `<LocaleLink href="/about" locale?="ko">` — `sendary/Link`를 감싸 내부 링크에 현재 로케일 접두사를 자동으로 붙입니다.
+- `<LocaleSwitcher />` — 현재 경로, 쿼리, 해시를 유지하는 언어 전환 링크를 렌더링합니다.
+- `<I18nHtmlSync />` — 클라이언트 사이드 내비게이션 시 `document.documentElement.lang`과 `dir` 속성을 동기화합니다.
+
+```tsx [title="pages/index.tsx"]
+import { I18nHtmlSync, LocaleLink, LocaleSwitcher, useTranslations } from "@sendary/i18n/client";
+
+export default function Home() {
+  const t = useTranslations("home");
+
+  return (
+    <main>
+      <I18nHtmlSync />
+      <LocaleSwitcher />
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <LocaleLink href="/about">소개</LocaleLink>
+    </main>
+  );
+}
+```
+
+## `getStaticProps`와 `getStaticParams`에서 `locale` 사용하기
+
+Sendary는 페이지 모듈을 다시 컴파일하지 않고 설정된 로케일로 라우트를 자동 확장하며, 데이터 로더에 `locale`, `defaultLocale`, `locales`를 전달합니다:
+
+```tsx [title="pages/project.tsx"]
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export async function getStaticProps({ locale }: { locale?: string }) {
+  const file = locale === "ko" ? "projects.ko.mdx" : "projects.mdx";
+  return { content: readFileSync(join(process.cwd(), "content", file), "utf-8") };
+}
+```
+
+## 순수 헬퍼 (`@sendary/i18n/shared`)
+
+`$sendary-i18n-config` 가상 모듈이나 Node 내장 모듈 없이 순수 URL/포맷팅 헬퍼만 필요하다면 `@sendary/i18n/shared`에서 import하세요:
+
+```ts
+import {
+  detectLocaleFromPath,
+  stripLocaleFromPath,
+  localizePath,
+  getSwitchLocalePath,
+  formatMessage,
+} from "@sendary/i18n/shared";
+```
+
+## `@sendary/docs`에서 i18n 사용하기
+
+`@sendary/docs`는 `docs.config.ts`의 `i18n` 옵션을 통해 `@sendary/i18n`을 기본적으로 통합하고 있습니다:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+
+export default defineConfig({
+  name: "My Docs",
+  url: "https://docs.example.com",
+  sections: [...],
+  i18n: {
+    defaultLocale: "en",
+    prefixDefaultLocale: false,
+    fallbackToDefault: true,
+    locales: {
+      en: { label: "English", lang: "en" },
+      ko: {
+        label: "한국어",
+        lang: "ko",
+        description: "한국어 문서 설명",
+        sections: [...],
+        ui: { searchDocs: "문서 검색..." },
+      },
+    },
+  },
+});
+```
+
+번역된 Markdown/MDX 파일은 `locales/<locale>/<section>/<category>/<slug>.mdx` 경로에 배치하세요. 누락된 파일은 `fallbackToDefault`가 `true`일 때 기본 로케일 문서로 자동 폴백되며, 로케일별 검색 인덱스(`search-index.ko.json`), `hreflang` 태그 및 헤더 언어 선택기가 자동으로 생성됩니다.
