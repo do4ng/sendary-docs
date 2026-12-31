@@ -8,6 +8,7 @@ export interface Category {
 
 export interface Config {
   title: string;
+  label?: string;
   icon?: string;
   category: Category[];
   directory?: string;
@@ -67,18 +68,29 @@ const config: Config[] = [
         ],
       },
       {
-        name: "@sendary/docs",
-        posts: [
-          { "sendary-docs": "Getting Started" },
-          { "docs-configuration": "Configuration" },
-          { "docs-mdx-and-blog": "MDX & Blog" },
-          { "docs-customization": "Customization & Deployment" },
-        ],
-      },
-      {
         name: "Community",
         hidden: true,
         posts: [{ community: "Community" }, { contributing: "Contributing" }],
+      },
+    ],
+  },
+  {
+    title: "sendary-docs",
+    label: "@sendary/docs",
+    icon: "file-code-line",
+    target: "getting-started",
+    category: [
+      {
+        name: "Overview",
+        posts: [{ "getting-started": "Getting Started" }],
+      },
+      {
+        name: "Guide",
+        posts: [
+          { configuration: "Configuration" },
+          { "mdx-and-blog": "MDX & Blog" },
+          { customization: "Customization & Deployment" },
+        ],
       },
     ],
   },

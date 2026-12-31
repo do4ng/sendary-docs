@@ -35,6 +35,11 @@ export default defineConfig({
       href: "/docs/why-sendary",
     },
     {
+      title: "@sendary/docs",
+      type: "link",
+      href: "/sendary-docs/getting-started",
+    },
+    {
       title: "Blog",
       type: "link",
       href: "/blog",
