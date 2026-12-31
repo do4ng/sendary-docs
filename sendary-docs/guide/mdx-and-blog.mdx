@@ -1,7 +1,5 @@
 `@sendary/docs` compiles Markdown and MDX on the server during static generation using `@mdx-js/mdx`, `remark-gfm`, and `rehype-pretty-code` (Shiki). In the browser, compiled function bodies are evaluated directly without shipping the MDX compiler or `acorn-jsx` to clients.
 
----
-
 ## File Resolution
 
 For each post in a section, `@sendary/docs` looks for source files in this order:
@@ -12,8 +10,6 @@ For each post in a section, `@sendary/docs` looks for source files in this order
 4. `<root>/<directory>/<slug>.md`
 
 Category directory names are lowercased (`"Getting Started"` → `getting started`).
-
----
 
 ## Built-in MDX Components
 
@@ -28,16 +24,43 @@ Callout containers supporting `info`, `warning`, `error`, and `tip` variants:
   Zero-config docs powered by Sendary.
 </Box>
 
+<Box type="tip">
+  You can omit the `title` prop to default to the uppercase variant name.
+</Box>
+
 <Box type="warning">Be sure to set `url` to emit `sitemap.xml`.</Box>
+
+<Box type="error" title="Breaking">
+  Requires Node.js 20 or later.
+</Box>
 ```
+
+<Box type="info" title="Note">
+  Zero-config docs powered by Sendary.
+</Box>
+
+<Box type="tip">
+  You can omit the `title` prop to default to the uppercase variant name.
+</Box>
+
+<Box type="warning">Be sure to set `url` to emit `sitemap.xml`.</Box>
+
+<Box type="error" title="Breaking">
+  Requires Node.js 20 or later.
+</Box>
 
 ### `<Badge>`
 
 Inline status badges using the same color variants:
 
 ```mdx
-SSR Support <Badge type="tip">New</Badge>
+<Badge type="info">Info</Badge>
+<Badge type="tip">New</Badge>
+<Badge type="warning">Beta</Badge>
+<Badge type="error">Deprecated</Badge>
 ```
+
+Status variants: <Badge type="info">Info</Badge> <Badge type="tip">New</Badge> <Badge type="warning">Beta</Badge> <Badge type="error">Deprecated</Badge>
 
 ### `<Tabs>` and `<TabItem>`
 
@@ -55,10 +78,31 @@ Tabbed code or content switchers:
     yarn add @sendary/docs
     ```
   </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/docs
+    ```
+  </TabItem>
 </Tabs>
 ````
 
----
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/docs
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/docs
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/docs
+    ```
+  </TabItem>
+</Tabs>
 
 ## Syntax Highlighting & Custom MDX
 
@@ -89,8 +133,6 @@ export const components = {
   ),
 };
 ```
-
----
 
 ## Blog Support
 

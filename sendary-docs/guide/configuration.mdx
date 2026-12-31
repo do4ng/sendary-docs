@@ -6,8 +6,6 @@
 
 Wrap your configuration object with `defineConfig()` for full TypeScript autocomplete and validation. Editing the config file during `sendary-docs dev` automatically invalidates the virtual config module and triggers a live reload.
 
----
-
 ## Full Reference
 
 | Option        | Type                                              | Default                                       | Description                                                                                 |
@@ -33,8 +31,6 @@ Wrap your configuration object with `defineConfig()` for full TypeScript autocom
 | `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | Default color mode (`"dark" \| "white"`), extra CSS files, and optional `layoutSlot`        |
 | `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | Extra options forwarded to the `sendary()` Vite plugin (see [Options](/docs/options))       |
 | `vite`        | `ViteUserConfig`                                  | —                                             | Extra Vite configuration merged when running via the CLI                                    |
-
----
 
 ## Sections & Categories
 
@@ -82,8 +78,6 @@ sections: [
 - `showInSwitcher` controls whether the section appears in the left sidebar section switcher (defaults to `false` when `title` is `"changelog"`).
 - `hidden: true` collapses a category by default unless the active page belongs to it.
 
----
-
 ## Home Page & Navigation
 
 ### Home Page (`home`)
@@ -130,8 +124,6 @@ nav: [
   },
 ]
 ```
-
----
 
 ## Built-in Search, Sitemap & `llms.txt`
 

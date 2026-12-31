@@ -24,8 +24,6 @@ In a production build, Sendary renders the island children to HTML with the rest
 
 > `<Island />` emits one unstyled `div` boundary in the final HTML. The boundary is required to preserve the SSR markup and hydrate only that subtree.
 
----
-
 ## What changes compared with a normal component?
 
 A normal React component belongs to Sendary's application root. Its HTML is rendered during the build and React walks the component again during the first page hydration.
@@ -44,8 +42,6 @@ Later:       Island boundary → hydrate only its children
 ```
 
 This makes islands a good fit for static documents, articles, changelogs, and landing pages. Do not wrap the whole page in one island: the benefit comes from keeping mostly-static content outside the boundary.
-
----
 
 ## `hydrate`
 
@@ -87,8 +83,6 @@ Hydrates immediately after the application root finishes hydrating.
 
 Use it only when a control must be interactive as soon as the page loads. For below-the-fold UI, prefer `visible`.
 
----
-
 ## Choosing a strategy
 
 | UI | Recommended strategy | Why |
@@ -100,8 +94,6 @@ Use it only when a control must be interactive as soon as the page loads. For be
 | A large article body | No island | It is already static HTML; adding a boundary provides no benefit. |
 
 `visible` is intentionally the default. It preserves the fastest initial path for a static-first page.
-
----
 
 ## Lifecycle and navigation
 
@@ -121,8 +113,6 @@ function LiveComments() {
 ```
 
 An island is not a cache boundary. Route data continues to use Sendary's normal static-props and client navigation cache.
-
----
 
 ## SSR and client rendering
 
@@ -162,8 +152,6 @@ Island children receive ordinary React props. Keep props deterministic and seria
 ```
 
 The `Island` component does not serialize a second copy of those props into HTML. It uses the same page component tree when the boundary hydrates.
-
----
 
 ## Performance notes
 

@@ -1,7 +1,5 @@
 `@sendary/docs` uses standard CSS with CSS custom properties — no Sass or runtime CSS-in-JS is required. You can customize colors, inject global components, override built-in pages, or compose its exported React components directly.
 
----
-
 ## Color Mode & Custom Styles
 
 Set the initial color mode with `theme.defaultMode` (`"dark"` or `"white"`). An inline anti-FOUC script reads `localStorage` before hydration so the theme never flashes on load.
@@ -41,8 +39,6 @@ html.dark {
 }
 ```
 
----
-
 ## Layout Slot (`theme.layoutSlot`)
 
 To mount global client UI (such as analytics, toast notifications, or a banner) inside `DocsLayout` without replacing the entire layout, point `theme.layoutSlot` to a component module:
@@ -67,8 +63,6 @@ export default defineConfig({
 });
 ```
 
----
-
 ## Overriding or Adding Pages
 
 `@sendary/docs` leverages Sendary's layered `pagesDir` support. If your project contains a `pages/` directory:
@@ -87,8 +81,6 @@ export default function Showcase() {
 }
 ```
 
----
-
 ## Package Exports
 
 | Entrypoint             | Purpose                                                                               |
@@ -97,8 +89,6 @@ export default function Showcase() {
 | `@sendary/docs/client` | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `Content`, `Header`, `DocsSearch`, `TableOfContents`, `ThemeSelector`, `TopProgressBar`, hooks |
 | `@sendary/docs/server` | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, `getBlogIndexStaticProps`, `getBlogPostStaticParams`, `getBlogPostStaticProps` |
 | `@sendary/docs/styles/*` | Built-in stylesheets (`global.css`, `style.css`, `vars.css`, etc.)                  |
-
----
 
 ## Deployment
 
