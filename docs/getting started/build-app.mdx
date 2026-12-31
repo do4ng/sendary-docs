@@ -1,27 +1,38 @@
-﻿sendary generates static pages using its own compiler on top of Vite's build functionality.
+﻿Sendary compiles pages on top of Vite's build pipeline, producing pre-rendered static HTML for SSG routes and an optional server bundle for on-demand SSR routes.
 
 ```bash
 vite build
 ```
 
-Before building, be aware that there is a difference between the development server and the production output.
+Before building, be aware of how development and production behave.
+
+## Development vs. Production
+
+Sendary intentionally renders pages differently between development and production for fast iteration:
+
+- **Development mode (Vite dev):** Sendary does **not** render HTML on the server for either SSG or SSR pages. Every page is rendered 100% on the client side, while data loaders (`getStaticProps` and `getServerSideProps`) run on demand on the server and return JSON to the browser.
+- **Production mode (Vite build):** Full server-side HTML generation runs for every route. SSG pages are pre-rendered into static HTML files at build time, SSR pages are rendered to HTML on the server per request, and the browser hydrates the resulting markup.
+
+<Box type="info">
+  Because server-side HTML rendering only runs in production, always verify browser-only APIs (`window`, `document`, `localStorage`) with a production Vite build before deploying.
+</Box>
 
 ## Production output
 
-`vite build` pre-renders every route to static HTML and writes the result to Vite's
-`outDir` (default `dist`). In development, Vite serves the app and a client React root
-renders each page.
+Vite build writes output to Vite's `outDir` (default `dist`):
 
-The production HTML is hydrated in the browser. `<Island />` only controls *when* a
-subtree hydrates: on visibility, idle time, or page load. It does not change which
-JavaScript is generated, bundled, or loaded. See [Islands](/docs/island) for the
-hydration timing options.
+- **SSG routes** (pages with `getStaticProps`, `getStaticParams`, or no data loader) are pre-rendered to static HTML files and JSON data under `dist/data`.
+- **Static SPA routes** (pages with `export const renderMode = "spa"`) emit static HTML shells under `dist/_spa/*.html` with preloaded CSS/JS chunks and mount on the client with `createRoot`, without SSR server bundling. See [Static SPA Mode](/docs/spa).
+- **SSR routes** (pages with `getServerSideProps` or `dynamic = true`) skip static pre-rendering and are bundled into `dist/server/entry.mjs` along with the configured runtime adapter entrypoint (default `dist/server/server.mjs`) and server manifest.
+- **Pure SSG apps** (no SSR routes) emit nothing under `dist/server`.
 
-## \$sendary-router
+The production HTML is hydrated in the browser. The Island component only controls *when* a subtree hydrates: on visibility, idle time, or page load. It does not change which JavaScript is generated, bundled, or loaded. See [Islands](/docs/island) for the hydration timing options.
 
-`$sendary-router` uses browser features for client-side navigation. During SSR, Sendary runs each render inside an `AsyncLocalStorage` context derived from the route and static params so URL hooks can render safely even when pages are rendered concurrently.
+## Router during SSR
 
-1. Dynamic routes are determined by file names and `getStaticParams()`.
+`sendary/router` uses browser features for client-side navigation. During both static builds and on-demand SSR, Sendary runs each render inside an AsyncLocalStorage context derived from the route and params so URL hooks can render safely even when pages are rendered concurrently.
+
+1. Dynamic routes are determined by file names and `getStaticParams()` (SSG) or the incoming request URL (SSR).
 
 2. Default routes are also determined based on file names.
 
@@ -29,69 +40,34 @@ hydration timing options.
 
 4. Files like `_error`, which cannot be determined based on file names, are assigned `.sendary/ssr:unknown`.
 
-`useLocation()`, `usePathname()`, `useParams()`, `useSearchQuery()`, and `useHash()` can read that SSR context from a rendered component. Browser navigation operations such as `useRouter().push()` and `router.goto()` are not available while Sendary is building static output.
+The URL hooks (`useLocation`, `usePathname`, `useParams`, `useSearchQuery`, and `useHash`) can read that SSR context from a rendered component. Browser navigation operations such as `useRouter().push()` and `router.goto()` are not available during server rendering.
 
 ## Styles & Assets
 
-Asset files like `.css`, images, fonts, and Vite query imports (`?raw`, `?url`, `?inline`, `?sendary-img`) are forwarded to Vite on the client and ignored during server data evaluation. Path aliases configured in Vite's `resolve.alias` are also forwarded automatically into `pages/`.
+Asset files like CSS, images, fonts, and Vite query imports (`?raw`, `?url`, `?inline`, `?sendary-img`) are forwarded to Vite on the client and ignored during server data evaluation. Path aliases configured in your Vite configuration under `resolve.alias` are also forwarded automatically into your pages directory.
 
 ## Data Fetching
 
-In development mode, data is fetched on demand from `/.sendary/__page_data?page={URL}`.
+In development mode, both `getStaticProps` and `getServerSideProps` are executed on demand via the dev data endpoint (`/.sendary/__page_data`).
 
 In production mode:
 
-- The current page's static props are inlined directly into the generated HTML inside `<script id="__SENDARY_DATA__" type="application/json">` (with HTML-safe escaping), so initial hydration starts immediately without an extra network fetch.
-- The site-wide route data map is written once to `/data/manifest.json` and fetched lazily on the first client-side navigation or prefetch.
-
-## Configuration & Build Hooks
-
-You can configure page discovery, concurrency, and build lifecycle hooks in `sendary()`:
-
-```ts [title="vite.config.ts"]
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import { sendary } from "sendary";
-
-export default defineConfig({
-  plugins: [
-    react(),
-    sendary({
-      pagesDir: "src/pages",
-      extensions: [".tsx", ".jsx", ".ts", ".js"],
-      ignore: ["draft.tsx", /^internal\//],
-      trailingSlash: "preserve", // "always" | "never" | "preserve"
-      compileOptions: {
-        buildConcurrency: 8,
-      },
-      onRoutesResolved(routes) {
-        console.log("Resolved routes:", routes.length);
-      },
-      onPageRendered({ route, html }) {
-        // Optionally inspect or transform rendered HTML
-        return html;
-      },
-      onBuildEnd({ outDir, routes }) {
-        console.log(`Built ${routes.length} pages into ${outDir}`);
-      },
-    }),
-  ],
-});
-```
+- The initial page's props are inlined directly into the rendered HTML inside a JSON script tag (with HTML-safe escaping), so hydration starts immediately without an extra network request.
+- For client-side navigation to **SSG routes**, the route data map is written once to `/data/manifest.json` and fetched lazily on the first navigation or prefetch.
+- For client-side navigation to **Static SPA routes**, the client router skips `/_sendary/data` fetches and renders immediately.
+- For client-side navigation to **SSR routes**, the client router requests fresh JSON from `/_sendary/data` on navigation (unless configured otherwise via `ssrCache`).
 
 ## Build output and summary
 
-`vite build` writes the final HTML, `assets/`, and `data/` JSON files to Vite's `outDir`
-(default `dist`). Working intermediates stay in `.sendary/` and do not pollute `dist/`.
+Vite build writes the final HTML, assets, data JSON files, and (when SSR routes exist) server bundle files to Vite's output directory (default `dist`). Working intermediates stay in `.sendary` and do not pollute your build output. See [Options](/docs/options) to configure plugin options, compiler settings, and build lifecycle hooks.
 
-Set `BUILD_SUMMARY=true` to print a report of the generated HTML, JavaScript, CSS, and
-static data sizes:
+Set `BUILD_SUMMARY=true` to print a report of the generated HTML, JavaScript, CSS, static data sizes, and SSR routes:
 
 ```bash
 BUILD_SUMMARY=true vite build
 ```
 
-On Windows, use `cross-env` or set the variable in your shell:
+On Windows, use [cross-env](https://www.npmjs.com/package/cross-env) or set the variable in your shell:
 
 ```bash
 cross-env BUILD_SUMMARY=true vite build

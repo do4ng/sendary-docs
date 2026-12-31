@@ -14,7 +14,7 @@ vite build
 vite preview
 ```
 
-## Subpath Deployments (`base`) & Trailing Slashes
+## Subpath Deployments & Trailing Slashes
 
 If you deploy under a subpath such as GitHub Pages (`https://user.github.io/my-repo/`), set Vite's `base` option. Sendary prefixes generated asset links, data fetches, client routing, and `sitemap.xml` URLs automatically:
 
@@ -44,7 +44,31 @@ Checking this in advance ensures your app runs properly after deployment.
 
 ### Netlify
 
-Netlify supports clean URLs by default, so no additional configuration is required.
+Netlify supports clean URLs by default, so pure SSG apps work with no additional configuration. If you want consistent URLs without trailing-slash redirect hops under Netlify's Pretty URLs, set `trailingSlash: "always"` in `sendary()`.
+
+For [Static SPA Mode](/docs/spa) (`renderMode = "spa"`), add `_redirects` rules in `public/_redirects` pointing to each `/_spa/*.html` shell. With `adapter: "netlify"`, Sendary checks `_redirects` during `vite build` for missing rules.
+
+For hybrid SSR or API routes, set `serverOutDir: "server"` (outside `dist/`) and enable `netlify: { entry: true }` to auto-emit `netlify/functions/ssr.mjs` with Netlify Functions v2 routing config (`preferStatic: true`):
+
+```ts [title="vite.config.ts"]
+sendary({
+  adapter: "netlify",
+  serverOutDir: "server",
+  netlify: { entry: true },
+});
+```
+
+### Cloudflare Pages & Workers
+
+Cloudflare Pages serves static SSG output (`dist/`) and `404.html` directly. Setting `trailingSlash: "never"` keeps all routes emitted as `.html` files for consistent clean URLs.
+
+For [Static SPA Mode](/docs/spa), add `_redirects` rules in `public/_redirects`. With `adapter: "cloudflare"`, Sendary checks `_redirects` during `vite build`.
+
+For hybrid SSR or API routes on Cloudflare Workers / Pages:
+
+- Set `serverOutDir: "server"` so server bundles are not uploaded as public static files inside `dist/`.
+- Enable `compatibility_flags = ["nodejs_compat"]` (or `"nodejs_als"`) in `wrangler.toml` for `AsyncLocalStorage` SSR context isolation.
+- The generated `worker.mjs` uses `createCloudflareAdapter(handler)`, which automatically serves matching static files from `env.ASSETS` before falling through to SSR/API routes.
 
 ### Vercel
 
@@ -56,8 +80,34 @@ Modify `vercel.json`:
 }
 ```
 
-## Hybrid SSR & Server Adapters
+If you use [Static SPA Mode](/docs/spa) (`export const renderMode = "spa"`) with `adapter: "vercel"`, Sendary also checks `vercel.json` for matching static CDN rewrites pointing to each route's `/_spa/*.html` shell.
 
-If your site includes on-demand SSR routes (`export const dynamic = true` or `getServerSideProps`), `sendary/server` provides a Fetch-API request handler along with thin adapters for Node, Cloudflare Workers, Vercel, and Netlify.
+## SSR & Server Adapters
 
-See the [Server & Hybrid SSR](/docs/server) documentation for setup details.
+If your site includes on-demand SSR routes (`getServerSideProps` or `export const dynamic = true`), `vite build` automatically emits `entry.mjs` and a runtime entrypoint controlled by `sendary({ adapter, serverOutDir })` (defaulting to `dist/server/`):
+
+```ts [title="vite.config.ts"]
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      adapter: "node", // "node" | "cloudflare" | "vercel" | "netlify" | "none" | custom
+      serverOutDir: "dist/server",
+    }),
+  ],
+});
+```
+
+<Box type="info">
+  When deploying to static-first cloud hosts (Netlify, Cloudflare Pages, Vercel), set `serverOutDir: "server"` (outside `dist/`) so server bundles are not uploaded as publicly accessible static assets. Sendary warns during `vite build` if `serverOutDir` is nested inside `outDir` for cloud adapters.
+</Box>
+
+With the default `"node"` adapter, start your built app directly with:
+
+```bash
+node dist/server/server.mjs
+```
+
+Pre-rendered SSG files and assets from `dist/` are served statically first, while SSR routes and `/_sendary/data` client navigation requests fall through to the SSR handler.
+
+See the [SSR guide](/docs/ssr) and [Server & SSR API](/docs/server) for Cloudflare, Vercel, Netlify, and custom adapter details.

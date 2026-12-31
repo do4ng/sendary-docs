@@ -1,0 +1,94 @@
+Sendary supports file-based API Routes under `pages/api/**`. Any file placed inside `pages/api/` is compiled as a server-only endpoint using standard Web Fetch API `Request` and `Response` objects—excluded from client bundles, React page compilation, and static HTML generation.
+
+<Box type="info">
+  For low-level handler, adapter, and type references (`defineApiHandler`,
+  `dispatchApiRoute`, `extractApiHandlers`), see the [Server & SSR
+  API](/docs/server).
+</Box>
+
+## File-based API Routing
+
+Files under `pages/api/**` map directly to `/api/*` URL paths using the same routing conventions as pages:
+
+| File path                        | Matched URL(s)                 | `params`                      |
+| -------------------------------- | ------------------------------ | ----------------------------- |
+| `pages/api/index.ts`             | `/api`                         | `{}`                          |
+| `pages/api/health.ts`            | `/api/health`                  | `{}`                          |
+| `pages/api/users/[id].ts`        | `/api/users/42`                | `{ id: "42" }`                |
+| `pages/api/files/[...path].ts`   | `/api/files/docs/intro`        | `{ path: ["docs", "intro"] }` |
+| `pages/api/items/[[...slug]].ts` | `/api/items`, `/api/items/a/b` | `{}`, `{ slug: ["a", "b"] }`  |
+
+Route specificity follows the same order as pages: static routes take precedence over dynamic `[param]` routes, which take precedence over catch-all `[...slug]` and optional catch-all `[[...slug]]` routes.
+
+Files and directories starting with `_` or `.`, `.d.ts` files, and `.test.*` / `.spec.*` files inside `pages/api/` are ignored, so you can colocate helpers (such as `pages/api/_db.ts`) without creating routes. A top-level `pages/api.tsx` file continues to work as a normal React page.
+
+## Writing Handlers
+
+Export named functions matching the HTTP methods you want to handle: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, or `OPTIONS`. Each handler receives an `ApiRouteContext` and returns a `Response` (or `Promise<Response>`):
+
+```ts [title="pages/api/health.ts"]
+export function GET() {
+  return Response.json({ status: "ok", timestamp: Date.now() });
+}
+```
+
+For typed parameters and request bodies, use `ApiRouteContext` or `defineApiHandler`:
+
+```ts [title="pages/api/users/[id].ts"]
+import { defineApiHandler, type ApiRouteContext } from "sendary";
+
+export const GET = defineApiHandler<{ id: string }>(({ params, query }) => {
+  return Response.json({
+    id: params.id,
+    tab: query.get("tab") ?? "profile",
+  });
+});
+
+export async function POST({
+  params,
+  request,
+}: ApiRouteContext<{ id: string }>) {
+  const body = await request.json();
+
+  return Response.json({ id: params.id, updated: body }, { status: 201 });
+}
+
+export function DELETE({ params }: ApiRouteContext<{ id: string }>) {
+  return Response.json({ deleted: params.id });
+}
+```
+
+### Handler Context
+
+| Property   | Type              | Description                                                 |
+| ---------- | ----------------- | ----------------------------------------------------------- |
+| `request`  | `Request`         | Standard Web Fetch `Request` (body, method, URL, etc.)      |
+| `params`   | `ParamsType`      | Matched route params (`string` or `string[]` for catch-all) |
+| `pathname` | `string`          | Normalized request pathname (e.g. `/api/users/42`)          |
+| `query`    | `URLSearchParams` | Parsed query string from `request.url`                      |
+| `headers`  | `Headers`         | Request headers (`request.headers`)                         |
+
+## Production Builds & Adapters
+
+During `vite build`, any app containing API routes (even pure SSG apps with no SSR pages) emits a server bundle to `serverOutDir` (default `<outDir>/server`):
+
+- `entry.mjs` — bundles all API routes alongside any SSR pages and exports `handler`, `apiRoutes`, and `createHandler`.
+- `manifest.json` — lists built `routes` and `apiRoutes`.
+- Adapter entrypoint (`server.mjs`, `worker.mjs`, `vercel.mjs`, or `netlify.mjs`) — configured via `sendary({ adapter, serverOutDir })`.
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      adapter: "node", // "node" | "cloudflare" | "vercel" | "netlify" | "none" | custom
+    }),
+  ],
+});
+```
+
+With the default `"node"` adapter, pre-rendered static pages and assets in `dist/` are served directly while `/api/*` and SSR requests are dispatched through `entry.mjs`. For `"vercel"`, the generated `vercel.mjs` exports `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, and `fetch`.

@@ -1,32 +1,39 @@
-Sendary is a static-first React framework built as a Vite plugin.
+Sendary is an SSR/SSG framework for React built as a Vite plugin.
 
-If you want to build a blog, documentation site, or marketing page with React, you usually end up choosing between two extremes: a full-stack meta-framework with its own bundler, runtime, and conventions to learn, or a plain Vite SPA where you have to wire up routing, pre-rendering, and metadata yourself.
+## SSR/SSG
 
-Sendary sits in the middle. You add `sendary()` to your `vite.config.ts`, put React components in `pages/`, and get pre-rendered static HTML with client-side hydration while keeping the Vite setup and plugins you already use.
+Sendary supports both SSR and SSG.  
+By default, it assumes pages are static and builds them with SSG. When a page requiring SSR is detected, Sendary automatically adjusts its build strategy so the SSR page works seamlessly.
 
-## How it works
+---
 
-During development, Sendary compiles your pages incrementally on top of Vite so edits only rebuild the routes that depend on them.
+### Static Site Generation
 
-At build time, Sendary runs `getStaticParams()` and `getStaticProps()`, renders each route to static HTML, and inlines that page's data directly into the document. In the browser, React hydrates the page and takes over client-side navigation with prefetching, scroll restoration, and optional view transitions.
+Sendary prioritizes SSG first.
 
-Sendary does not try to strip React from the browser. Pages are still normal React apps once loaded. When you have a heavy or below-the-fold widget that doesn't need to hydrate right away, you can wrap it in `<Island />` to defer its hydration until it is visible, the browser is idle, or the page finishes loading.
+It automatically generates routes from your directory structure and pre-renders any page that does not require SSR at build time.  
+This is ideal for static sites such as blogs and product pages, where there is no need for a server to generate and send the page on every request.
 
-## Lightweight by design
+<Box type="info">See the [SSG documentation](/docs/static-props).</Box>
 
-Sendary only depends on `esbuild` and `oxc-parser`, and runs directly on Vite (6 or 7) and React (18 or 19). Because it is a Vite plugin rather than a wrapper around Vite, your existing `vite.config.ts`, path aliases, CSS preprocessors, and plugins keep working the way you expect.
+---
 
-## When Sendary is a good fit
+### Server Side Rendering
 
-Sendary works well for blogs, documentation sites, portfolios, and content-heavy React sites where you want fast static HTML, straightforward routing, and a small mental model.
+SSR mode is also supported.
 
-If you need zero-JavaScript HTML output by default, or you want React Server Components and a tightly coupled server framework, another tool will probably serve you better.
+This is useful when a page needs to be rendered dynamically on the server for every incoming request.
+
+<Box type="info">See the [SSR documentation](/docs/ssr).</Box>
+
+## Just a Vite plugin
+
+Sendary only depends on [esbuild](https://esbuild.github.io/) and [oxc-parser](https://oxc.rs/docs/guide/usage/parser.html), running on Vite (6 or 7) and React (18 or 19). Because it is a plugin rather than a wrapper around Vite, your existing `vite.config.ts`, aliases, CSS setup, and other Vite plugins keep working without special configuration.
 
 ## Examples
 
-I use Sendary across several of my own projects (including this documentation site):
+Sendary is used in these projects (including this docs site):
 
 - [Development Docs](https://zely.vercel.app) ([GitHub](https://github.com/do4ng/website))
 - [Blog](https://do4ng.vercel.app) ([GitHub](https://github.com/do4ng/do4ng.github.io))
-
-Ready to try it? Head over to [Installation](/docs/installation) to set up your first project!
+- [Markdown CMS](https://contunty.vercel.app) ([Github](https://github.com/do4ng/contunty))

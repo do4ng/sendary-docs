@@ -1,0 +1,15 @@
+<Box>
+  See [Static SPA Mode](/docs/spa), [Deploy](/docs/deploy), and [Server & SSR
+  API](/docs/server) for details.
+</Box>
+
+## New Features
+
+- Add Static SPA Mode (`export const renderMode = 'spa'`) with `/_spa/*.html` shell output and rewrite validation ([be12bea](https://github.com/zely-js/sendary/commit/be12bea741400183db3016d989e7dbe12de2f8b0))
+- Add `env.ASSETS` static fallback to `createCloudflareAdapter` ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+- Emit Netlify Functions v2 `config` (`preferStatic: true`) and add `netlify.entry` / `_redirects` helpers ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+
+## Bug Fixes
+
+- Remove top-level `node:fs`, `node:path`, and `react-dom/client` imports from `sendary/server` ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+- Build Cloudflare server entries with `platform: 'neutral'` and warn if `serverOutDir` is inside `outDir` ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))

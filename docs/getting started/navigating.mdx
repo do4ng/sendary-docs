@@ -3,13 +3,11 @@ Using the modules provided by **sendary**, users can experience smoother navigat
 Since sendary is a static site generator primarily designed for documentation, blogs, and landing pages, smooth page transitions are considered a top priority.
 During navigation, Sendary loads the matching page module and downloads the corresponding **static props** when they are not already cached.
 
----
+## Link
 
-## `<Link />`
+The Link component enables client-side navigation without triggering a full page reload.
 
-The `<Link />` component enables client-side navigation without triggering a full page reload.
-
-> When a `<Link />` is clicked, the target page module and its static props are loaded and cached. If the destination is an asset rather than a page, Sendary checks via `fetch` and navigates to the asset if it exists, or displays the 404 page if not found.
+> When a Link is clicked, the target page module and its static props are loaded and cached. If the destination is an asset rather than a page, Sendary checks via fetch and navigates to the asset if it exists, or displays the 404 page if not found.
 
 ```tsx
 import { Link } from "sendary/Link";
@@ -20,12 +18,12 @@ export default function () {
 ```
 
 <Box type="info">
-  For bundle optimization, `<Link />` can be imported directly from `sendary/Link`. Importing from `sendary/components` is also supported.
+  For bundle optimization, Link can be imported directly from `sendary/Link`. Importing from `sendary/components` is also supported.
 </Box>
 
 ### Prefetch
 
-By default, the `<Link />` component pre-downloads the static data for the target page. This may lead to issues such as performance degradation and excessive network requests, so you can disable this prefetching if needed.
+By default, the Link component pre-downloads the static data for the target page. This may lead to issues such as performance degradation and excessive network requests, so you can disable this prefetching if needed.
 
 ```tsx
 export default function () {
@@ -37,11 +35,9 @@ export default function () {
 }
 ```
 
----
+## Router
 
-## \$sendary-router
-
-`$sendary-router` is the core router of sendary, provided as a Vite virtual module.
+`sendary/router` is the core router of Sendary.
 
 ```ts
 import {
@@ -53,7 +49,7 @@ import {
   useSearchQuery,
   useHash,
   useURL,
-} from "$sendary-router";
+} from "sendary/router";
 ```
 
 During static rendering, Sendary provides an SSR implementation so these hooks can render

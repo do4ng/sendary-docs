@@ -714,15 +714,18 @@
   resolved "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.68.3.tgz#dfe03887e5935588cde7a9c3c61928a23663ac4f"
   integrity sha512-ADb1Uz2MNM0sxVpAlMNdQG16Hw4sgW1aqVL7NeqBMpcZeiHb192d7W6shZdMQs33D+w9ihDYBBPsYqqc4MlD8w==
 
-"@sendary/docs@../sendary/packages/docs":
+"@sendary/docs@^0.1.0":
   version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@sendary/docs/-/docs-0.1.0.tgz#b15270af5b45055654aaaf35a694540f7c766492"
+  integrity sha512-wGx07fo8DO2o6fpBU7Ajeq8a+BvX5gicvMt7VuNmXI0EdZLAvqNeMiooEztxOd9dxul5GeY7qINQ68zOOpY4bQ==
   dependencies:
     "@mdx-js/mdx" "^3.0.0"
     "@vitejs/plugin-react" "^4.7.0"
+    animaux "^0.1.0"
     rehype-pretty-code "^0.13.1"
     remark-gfm "^4.0.0"
     remixicon "^4.0.0"
-    sendary "^2.0.0-beta.6"
+    sendary "^2.0.0-beta.7"
     shiki "^1.2.2"
 
 "@shikijs/core@1.29.2":
@@ -973,6 +976,13 @@ acorn@^8.0.0:
   resolved "https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz#6b26fd97ce1cc9dc50bdf7ad305e9f1384d4f28a"
   integrity sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==
 
+animaux@^0.1.0:
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/animaux/-/animaux-0.1.2.tgz#6b25d0630540586d4125ba1558fc98b507fa902a"
+  integrity sha512-QaeLZB1fjo0HCDrd83Hra0fxTNgQEqmOI9Ba2773kN73EjI/fv7cV/XzrRPHFG9Qj5HkghMvZSJKlwM5LvKT5A==
+  dependencies:
+    colors "^1.4.0"
+
 astring@^1.8.0:
   version "1.9.0"
   resolved "https://registry.npmjs.org/astring/-/astring-1.9.0.tgz#cc73e6062a7eb03e7d19c22d8b0b3451fd9bfeef"
@@ -1033,6 +1043,11 @@ collapse-white-space@^2.0.0:
   version "2.1.0"
   resolved "https://registry.npmjs.org/collapse-white-space/-/collapse-white-space-2.1.0.tgz#640257174f9f42c740b40f3b55ee752924feefca"
   integrity sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==
+
+colors@^1.4.0:
+  version "1.4.0"
+  resolved "https://registry.yarnpkg.com/colors/-/colors-1.4.0.tgz#c50491479d4c1bdaed2c9ced32cf7c7dc2360f78"
+  integrity sha512-a+UqTh4kgZg/SlGvfbzDHpgRu7AAQOmmqRHJnxhRZICKFUT91brVhNNt58CMWU9PsBbv3PDCZUHbVxuDiH2mtA==
 
 comma-separated-tokens@^2.0.0:
   version "2.0.3"
@@ -2362,8 +2377,10 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz#f50413fbe5a686c6379385b2e8789b61c124a3c7"
   integrity sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==
 
-sendary@../sendary/packages/sendary, sendary@^2.0.0-beta.6:
-  version "2.0.0-beta.6"
+sendary@^2.0.0-beta.7:
+  version "2.0.0-beta.7"
+  resolved "https://registry.yarnpkg.com/sendary/-/sendary-2.0.0-beta.7.tgz#4944d073e0ed2e9ccfe7fc448ea5eb8ac5ee4ff8"
+  integrity sha512-8kQHlkOHT8dZMsqELk+f7fIAuO10CqEL4Hvx4SQV6d/B42T4h/SEj0YlWPHW0Ontfq3W2Y8Hg70Qkcr2aJqKkQ==
   dependencies:
     esbuild "^0.25.8"
     oxc-parser "^0.79.1"

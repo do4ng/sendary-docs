@@ -16,7 +16,7 @@ For above-the-fold hero images, pass `priority` to set `loading="eager"` and `fe
 <Image src="/hero.jpg" alt="Hero" priority />
 ```
 
-## Build-Time Image Optimization (`?sendary-img`)
+## Build-Time Image Optimization
 
 Append `?sendary-img` to local image imports to let Sendary extract intrinsic `width` and `height` automatically at build time (preventing layout shift). If `sharp` is installed in your project, Sendary also emits AVIF and WebP variants and renders a `<picture>` element with `<source>` tags automatically:
 

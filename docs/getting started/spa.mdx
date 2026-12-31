@@ -1,0 +1,76 @@
+For dynamic client-rendered routes that do not need server-side data (such as `pages/[project]/settings.tsx`), export `renderMode = "spa"` to emit a static HTML shell instead of an SSR serverless function.
+
+```tsx [title="pages/[project]/settings.tsx"]
+export const renderMode = "spa";
+
+export default function ProjectSettings() {
+  return <main>Client-rendered settings</main>;
+}
+```
+
+## How It Works
+
+When a page exports `renderMode = "spa"`, Sendary treats it as a static SPA shell during production builds:
+
+- **Static HTML shell output**: Dynamic SPA routes are emitted under `dist/_spa/` with bracketed segments sanitized (for example, `pages/[project]/settings.tsx` → `dist/_spa/__project__/settings.html`).
+- **No server bundling**: Skips `getStaticProps` / `getStaticParams` and SSR server bundling. If your project only has SSG and SPA routes, Sendary emits zero server files under `dist/server/`.
+- **Clean client mount**: Preloads the page's CSS and JavaScript chunks and mounts cleanly with `createRoot` (avoiding React hydration mismatches).
+- **Zero data fetches on navigation**: Client-side navigation via `<Link>` or `router.push()` skips `/_sendary/data` requests and renders the page immediately with empty props.
+
+<Box type="info">
+  `renderMode = "spa"` cannot be combined with `getStaticProps`, `getStaticParams`, `getServerSideProps`, or `export const dynamic = true`. Combining them produces a compile error.
+</Box>
+
+## Static Shell Paths
+
+Dynamic route segments are sanitized into double-underscore path segments under `/_spa/`:
+
+| Page file | Emitted shell |
+| --- | --- |
+| `pages/[project]/settings.tsx` | `dist/_spa/__project__/settings.html` |
+| `pages/app/[...path].tsx` | `dist/_spa/app/__path__.html` |
+| `pages/dashboard/[[...tab]].tsx` | `dist/_spa/dashboard/__tab__.html` |
+
+## Deploying with Vercel Rewrites
+
+Because dynamic SPA URLs (such as `/acme/settings`) are served from a single static HTML shell (`/_spa/__project__/settings.html`), your static host needs a rewrite rule to map incoming URLs to the shell file.
+
+With `adapter: "vercel"`, Sendary checks `vercel.json` during `vite build` for matching static CDN rewrites:
+
+```json [title="vercel.json"]
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/:project/settings",
+      "destination": "/_spa/__project__/settings.html"
+    }
+  ]
+}
+```
+
+For catch-all routes like `pages/app/[...path].tsx`, map the source using Vercel's wildcard parameter syntax:
+
+```json [title="vercel.json"]
+{
+  "rewrites": [
+    {
+      "source": "/app/:path*",
+      "destination": "/_spa/app/__path__.html"
+    }
+  ]
+}
+```
+
+## Deploying with Netlify & Cloudflare Pages (`_redirects`)
+
+On **Netlify** and **Cloudflare Pages**, place rewrite rules in `public/_redirects` (copied into `dist/_redirects` during build) so direct loads and browser refreshes on dynamic SPA URLs serve the static shell with HTTP 200:
+
+```txt [title="public/_redirects"]
+/:project/settings /_spa/__project__/settings.html 200
+/app/* /_spa/app/__path__.html 200
+/dashboard /_spa/dashboard/__tab__.html 200
+/dashboard/* /_spa/dashboard/__tab__.html 200
+```
+
+When using `adapter: "netlify"` or `adapter: "cloudflare"`, Sendary automatically checks `dist/_redirects` during `vite build` and warns if any dynamic SPA route is missing a rewrite rule. You can disable this check with `netlify: { checkRedirects: false }` or `cloudflare: { checkRedirects: false }`.

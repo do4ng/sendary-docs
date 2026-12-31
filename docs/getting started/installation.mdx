@@ -91,12 +91,14 @@ Run `vite dev` and open the local URL printed by Vite.
 
 ## Setup TypeScript
 
-To make full use of the types provided by sendary, create a `.d.ts` file like the following:
+To load Sendary's virtual module declarations and enable [Type-Safe Routes](/docs/typescript#type-safe-routes), create an `env.d.ts` file in your project root and make sure it is included in your `tsconfig.json`:
 
-```ts
-// env.d.ts
+```ts [title="env.d.ts"]
+/// <reference path="./.sendary/routes.d.ts" />
 import "sendary/env.d.ts";
 ```
+
+Sendary regenerates `.sendary/routes.d.ts` automatically during `vite dev` and `vite build`, giving you typed `useParams()` and route autocomplete in `useRouter()`. See the [TypeScript guide](/docs/typescript) for `tsconfig.json`, type-safe routes, and typed page helpers.
 
 ## Rule of `index.html`
 

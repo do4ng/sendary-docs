@@ -1,286 +1,258 @@
-﻿Sendary pre-renders pages to static HTML by default. When a route needs request-time data—such as query parameters, cookies, auth headers, or live database queries—you can opt that page into on-demand server rendering while keeping the rest of your site static.
+﻿`sendary/server` provides the Fetch-API request handler, API route dispatcher, runtime adapters, and request-scoped SSR context utilities for serving SSR and API routes. Page-level helpers and types (`defineServerSideProps`, `InferServerSideProps`, `ServerSidePropsContext`, `defineApiHandler`, `notFound`, `redirect`) are exported from both `sendary` and `sendary/server`.
+
+<Box type="info">
+  Looking for a walkthrough on enabling SSR, creating API routes, or deploying
+  built server bundles? See the [SSR guide](/docs/ssr) and [API Routes
+  guide](/docs/api-routes).
+</Box>
 
 ```ts
 import {
   createRequestHandler,
+  dispatchApiRoute,
+  extractApiHandlers,
+  defineApiHandler,
   createNodeAdapter,
   createCloudflareAdapter,
   createVercelAdapter,
+  createVercelRewrites,
+  findMissingVercelRewrites,
   createNetlifyAdapter,
+  createNetlifyFunctionConfig,
+  createSpaRedirectRules,
+  findMissingRedirectRules,
   runWithSSRContext,
   getSSRContext,
+  type ServerSidePropsContext,
 } from "sendary/server";
 ```
 
-<Box type="info">
-  A complete runnable TSX example is available in the repository at [`examples/server`](https://github.com/zely-js/sendary/tree/main/examples/server).
-</Box>
+## Data Loaders
 
----
+### defineServerSideProps
 
-## Opting a Page into Dynamic SSR
+Identity helper that types a page's `getServerSideProps` function with `ServerSidePropsContext<ParamsType>` and enables prop inference via `InferServerSideProps`:
 
-There are two ways to mark a page as dynamic:
+```ts
+import { defineServerSideProps, type InferServerSideProps } from "sendary";
 
-1. Export `getServerSideProps` from the page.
-2. Export `export const dynamic = true` if the page doesn't need a data loader but should still be rendered on each request.
+export const getServerSideProps = defineServerSideProps<
+  { id: string; tab: string },
+  { id: string }
+>(async ({ params, query }) => ({
+  id: params.id,
+  tab: query.get("tab") ?? "overview",
+}));
 
-During `vite build`:
+type Props = InferServerSideProps<typeof getServerSideProps>;
+```
 
-- Sendary skips pre-rendering that page into static HTML and `data/*.json`.
-- Both `getServerSideProps` and `dynamic` are stripped from the browser bundle, so server-only imports (database clients, secrets, `node:*` APIs) are never shipped to the client.
+### ServerSidePropsContext
 
-```tsx [title="pages/users/[id].tsx"]
-import { notFound, redirect, type ServerSidePropsContext } from "sendary";
+| Property          | Type              | Description                                                                                    |
+| ----------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `request`         | `Request`         | Standard Web Fetch `Request` for the incoming request                                          |
+| `params`          | `ParamsType`      | Matched route params (`string` or `string[]` for catch-all)                                    |
+| `pathname`        | `string`          | Normalized request pathname (e.g. `/users/42`)                                                 |
+| `query`           | `URLSearchParams` | Parsed query string from `request.url`                                                         |
+| `headers`         | `Headers`         | Request headers (`request.headers`)                                                            |
+| `isDataRequest`   | `boolean`         | `true` for client-side SPA data requests (`/_sendary/data` / `/.sendary/__page_data`), `false` for HTML SSR |
+| `responseHeaders` | `Headers`         | Mutable response headers merged into the returned SSR HTTP response                            |
 
-export async function getServerSideProps({
-  params,
-  query,
-}: ServerSidePropsContext<{ id: string }>) {
-  if (params.id === "missing") return notFound();
-  if (params.id === "legacy") return redirect("/users/alice", 302);
+### notFound and redirect
 
-  return {
+Control-flow return helpers accepted by `getServerSideProps` (and excluded automatically by `InferServerSideProps`):
+
+- **notFound()** — Renders the error component with status 404, inlines `"status": 404` into `__SENDARY_DATA__`, and responds with HTTP 404 (or `{ props: {}, status: 404 }` for `/_sendary/data`).
+- **redirect(destination, status = 307)** — Responds with a `Location` header and status 301, 302, 307, or 308 (or `{ props: {}, status, redirect }` for `/_sendary/data`).
+
+## API Routes
+
+### defineApiHandler
+
+Identity helper that types an API route method handler (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) with `ApiRouteContext<ParamsType>`:
+
+```ts
+import { defineApiHandler } from "sendary";
+
+export const GET = defineApiHandler<{ id: string }>(({ params, query }) => {
+  return Response.json({
     id: params.id,
     tab: query.get("tab") ?? "overview",
-    renderedAt: new Date().toISOString(),
-  };
-}
-
-export default function UserPage({
-  props,
-}: {
-  props: { id: string; tab: string; renderedAt: string };
-}) {
-  return (
-    <main>
-      <h1>User: {props.id}</h1>
-      <p>Active tab: {props.tab}</p>
-      <p>Rendered on demand at: {props.renderedAt}</p>
-    </main>
-  );
-}
-```
-
-### `ServerSidePropsContext`
-
-| Property   | Type              | Description                                            |
-| ---------- | ----------------- | ------------------------------------------------------ |
-| `request`  | `Request`         | Standard Web Fetch `Request` for the incoming request  |
-| `params`   | `ParamsType`      | Matched route params (`string` or `string[]` for catch-all) |
-| `pathname` | `string`          | Normalized request pathname (e.g. `/users/42`)         |
-| `query`    | `URLSearchParams` | Parsed query string from `request.url`                 |
-| `headers`  | `Headers`         | Request headers (`request.headers`)                    |
-
-### Return Values
-
-- **Plain object** — passed to the page component as `props` and inlined into `<script id="__SENDARY_DATA__">`.
-- **`notFound()`** — stops rendering the page, renders `ErrorComponent` with `{ status: 404, message: "Page not found" }`, inlines `"status": 404` into `__SENDARY_DATA__` so client hydration keeps the 404 view, and responds with HTTP `404`.
-- **`redirect(destination, status?)`** — returns an empty response with a `Location` header and the given status code (`301`, `302`, `307`, or `308`; defaults to `307`).
-
----
-
-## Complete Hybrid TSX Example
-
-Combine static pages (`pages/index.tsx`) and dynamic SSR pages (`pages/users/[id].tsx`) in the same project:
-
-```text
-examples/server/
-  index.html
-  vite.config.ts
-  server.mjs
-  pages/
-    _layout.tsx        # shared layout
-    index.tsx          # static (getStaticProps) -> dist/index.html
-    users/
-      [id].tsx         # dynamic (getServerSideProps) -> rendered on demand
-```
-
-### 1. Build static routes
-
-```bash
-vite build
-```
-
-`vite build` generates `dist/index.html` and client assets, and automatically skips `pages/users/[id].tsx`.
-
-### 2. Serve static `dist/` + dynamic `.tsx` routes (`server.mjs`)
-
-```js [title="server.mjs"]
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
-import http from "node:http";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-import react from "@vitejs/plugin-react";
-import { createServer as createViteServer } from "vite";
-import { createNodeAdapter, createRequestHandler } from "sendary/server";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const distDir = join(__dirname, "dist");
-
-// Load .tsx pages via Vite's SSR module loader
-const vite = await createViteServer({
-  root: __dirname,
-  configFile: false,
-  logLevel: "silent",
-  server: { middlewareMode: true, hmr: false, watch: null },
-  optimizeDeps: { noDiscovery: true },
-  plugins: [react()],
+  });
 });
+```
 
-const layoutMod = await vite.ssrLoadModule("/pages/_layout.tsx");
-const userMod = await vite.ssrLoadModule("/pages/users/[id].tsx");
+### ApiRouteContext
 
-// Reuse built dist/index.html as template, stripping static page data and body
-const template = existsSync(join(distDir, "index.html"))
-  ? readFileSync(join(distDir, "index.html"), "utf-8")
-      .replace(/<script id="__SENDARY_DATA__"[^>]*>[\s\S]*?<\/script>/, "")
-      .replace(/<div id="_app">[\s\S]*?<\/div>/, '<div id="_app"></div>')
-  : readFileSync(join(__dirname, "index.html"), "utf-8").replace(
-      "%body%",
-      '<div id="_app"></div>'
-    );
+| Property   | Type              | Description                                                 |
+| ---------- | ----------------- | ----------------------------------------------------------- |
+| `request`  | `Request`         | Standard Web Fetch `Request` for the incoming request       |
+| `params`   | `ParamsType`      | Matched route params (`string` or `string[]` for catch-all) |
+| `pathname` | `string`          | Normalized request pathname (e.g. `/api/users/42`)          |
+| `query`    | `URLSearchParams` | Parsed query string from `request.url`                      |
+| `headers`  | `Headers`         | Request headers (`request.headers`)                         |
+
+### extractApiHandlers & dispatchApiRoute
+
+Low-level helpers used by the generated server entry and Vite dev middleware:
+
+- **extractApiHandlers(mod)** — Extracts supported HTTP method functions (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) from a route module namespace.
+- **dispatchApiRoute(request, pathname, apiRoutes)** — Matches `pathname` against `apiRoutes` in specificity order and dispatches the method handler (including `HEAD` -> `GET` fallback, automatic `OPTIONS`, and `405 Method Not Allowed`). Returns `null` when no API route matches.
+
+## createRequestHandler
+
+Creates a standard Web Fetch handler with signature `(request: Request) => Promise<Response>`.
+
+```ts
+import { createRequestHandler } from "sendary/server";
 
 const handler = createRequestHandler({
+  routes,
+  apiRoutes,
   template,
-  DefaultLayoutComponent: layoutMod.default,
-  routes: [
-    {
-      manifest: {
-        path: "/users/[id].tsx",
-        originalPath: "/users/[id].tsx",
-        regexp: /^\/users\/([^/]+)\/?$/,
-        params: ["id"],
-        buildPath: "",
-        buildServerPath: "",
-      },
-      component: userMod.default,
-      layouts: [layoutMod.default],
-      getServerSideProps: userMod.getServerSideProps,
-    },
-  ],
+  ErrorComponent,
+  DefaultLayoutComponent,
+  base: "/",
 });
-
-const ssrListener = createNodeAdapter(handler);
-const port = Number(process.env.PORT || 3000);
-
-http
-  .createServer((req, res) => {
-    const pathname = new URL(req.url || "/", "http://localhost").pathname;
-    const candidate =
-      pathname === "/" ? join(distDir, "index.html") : join(distDir, pathname);
-
-    if (existsSync(candidate) && statSync(candidate).isFile()) {
-      if (candidate.endsWith(".html"))
-        res.setHeader("content-type", "text/html; charset=utf-8");
-      else if (candidate.endsWith(".js"))
-        res.setHeader("content-type", "application/javascript; charset=utf-8");
-      else if (candidate.endsWith(".css"))
-        res.setHeader("content-type", "text/css; charset=utf-8");
-      createReadStream(candidate).pipe(res);
-      return;
-    }
-
-    ssrListener(req, res);
-  })
-  .listen(port);
 ```
 
-Run it with `node server.mjs`:
+### RequestHandlerOptions
 
-- `/` — serves pre-rendered `dist/index.html`
-- `/users/alice?tab=posts` — renders `pages/users/[id].tsx` on demand (`200`)
-- `/users/legacy` — redirects to `/users/alice` (`302`)
-- `/users/missing` — renders the 404 page and keeps it after hydration (`404`)
+| Option                   | Type                    | Default            | Description                                                   |
+| ------------------------ | ----------------------- | ------------------ | ------------------------------------------------------------- |
+| `routes`                 | `DynamicRouteEntry[]`   | `[]`               | Dynamic SSR page routes served by this handler                |
+| `apiRoutes`              | `ApiRouteEntry[]`       | `[]`               | File-based API routes (`pages/api/**`) served by this handler |
+| `template`               | `string`                | Minimal HTML shell | HTML template containing `<div id="_app"></div>`              |
+| `ErrorComponent`         | `SendaryErrorComponent` | `DefaultError`     | Component rendered for 404 responses                          |
+| `DefaultLayoutComponent` | `SendaryLayout`         | `DefaultLayout`    | Fallback layout when a route has no layouts array             |
+| `base`                   | `string`                                                      | `"/"`              | Base path prefix stripped before matching & applied to assets        |
+| `headers`                | `HeadersInit`                                                 | —                  | Default response headers applied when not already set per-route      |
+| `onResponse`             | `(response: Response, request: Request) => Response \| Promise<Response>` | —      | Optional response middleware hook invoked before returning `Response` |
 
----
+### ApiRouteEntry
 
-## `createRequestHandler()`
+| Field      | Type               | Description                                                            |
+| ---------- | ------------------ | ---------------------------------------------------------------------- |
+| `manifest` | `ApiRouteManifest` | Route metadata (`path`, `regexp`, `params`, catch-all param names)     |
+| `handlers` | `ApiRouteHandlers` | Map of HTTP method names (`GET`, `POST`, etc.) to `ApiRouteHandler`    |
 
-`createRequestHandler(options)` creates a Web Fetch handler with signature `(request: Request) => Promise<Response>`. Because it uses standard `Request` and `Response` objects, the same handler runs on Node, Cloudflare Workers, Vercel, Netlify, Deno, or Bun.
+### DynamicRouteEntry
 
-### `RequestHandlerOptions`
-
-| Option                   | Type                    | Default            | Description                                              |
-| ------------------------ | ----------------------- | ------------------ | -------------------------------------------------------- |
-| `routes`                 | `DynamicRouteEntry[]`   | *(required)*       | Dynamic routes served by this handler                    |
-| `template`               | `string`                | Minimal HTML shell | HTML template containing `<div id="_app"></div>`         |
-| `ErrorComponent`         | `SendaryErrorComponent` | `DefaultError`     | Component rendered for `404` responses                   |
-| `DefaultLayoutComponent` | `SendaryLayout`         | `DefaultLayout`    | Fallback layout when a route has no `layouts` array      |
-| `base`                   | `string`                | `"/"`              | Base path prefix applied to `cssFiles` and `scripts`     |
-
-### `DynamicRouteEntry`
-
-| Field                | Type                  | Description                                                           |
-| -------------------- | --------------------- | --------------------------------------------------------------------- |
-| `manifest`           | `PageManifest`        | Route metadata (`path`, `regexp`, `params`, optional catch-all info)  |
-| `component`          | `SendaryPage`         | Page default export component                                         |
-| `layouts`            | `SendaryLayout[]`     | Optional layout chain rendered from outermost to innermost            |
-| `getServerSideProps` | `ServerSidePropsFC`   | Optional per-request data loader                                      |
-| `cssFiles`           | `string[]`            | Stylesheet paths to inject into `<head>`                              |
-| `scripts`            | `string[]`            | Client module paths to inject as `<link rel="modulepreload">`         |
+| Field                | Type                | Description                                                  |
+| -------------------- | ------------------- | ------------------------------------------------------------ |
+| `manifest`           | `PageManifest`      | Route metadata (path, regexp, params, renderMode, catch-all) |
+| `component`          | `SendaryPage`       | Page default export component                                |
+| `layouts`            | `SendaryLayout[]`   | Optional layout chain rendered from outermost to innermost   |
+| `getServerSideProps` | `ServerSidePropsFC` | Optional per-request data loader                             |
+| `cssFiles`           | `string[]`          | Stylesheet paths injected into `<head>`                      |
+| `scripts`            | `string[]`          | Client module paths injected as `<link rel="modulepreload">` |
 
 ### Request Lifecycle
 
-When `handler(request)` is called:
+1. Strips `base` (if configured) from the request URL. Requests to `/_sendary/data?path=...` return JSON (`Cache-Control: no-store`) for client-side navigation.
+2. For non-data requests, checks `apiRoutes` first via `dispatchApiRoute()` and returns the API `Response` immediately when matched.
+3. Matches the normalized pathname against `routes` in specificity order (static > dynamic > catch-all > optional catch-all).
+4. Unmatched routes render the error component with HTTP 404.
+5. Executes `getServerSideProps` when defined, handling `notFound()` and `redirect()` results.
+6. Renders the page and its layout chain inside `runWithSSRContext()`, injects Head tags and `__SENDARY_DATA__` into the HTML template, and returns HTTP 200 with `Content-Type: text/html; charset=utf-8`.
 
-1. The URL pathname is normalized and matched against `routes` using the same specificity order as static routing (static > dynamic > catch-all > optional catch-all).
-2. If no route matches, `ErrorComponent` is rendered and returned with status `404`.
-3. If the matched route defines `getServerSideProps`, it is called with `{ request, params, pathname, query, headers }`.
-4. `notFound()` produces a `404` HTML response; `redirect()` produces a redirect response with a `Location` header.
-5. Otherwise, the page and its layout chain are rendered inside an isolated `AsyncLocalStorage` context, `<Head />` tags and `__SENDARY_DATA__` are injected into `template`, and the HTML is returned with `200` and `Content-Type: text/html; charset=utf-8`.
+## Runtime Adapters
 
----
+Low-level helpers that adapt a Fetch handler (such as `handler` exported from `dist/server/entry.mjs`) to specific server runtimes:
 
-## Deployment Adapters
+### createNodeAdapter
 
-`sendary/server` ships with thin adapters so you don't have to write platform glue code yourself.
+Adapts a Fetch handler to Node's `(req: IncomingMessage, res: ServerResponse)` listener.
 
-### Node.js (`createNodeAdapter`)
+| Option      | Type     | Description                                                                                               |
+| ----------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `staticDir` | `string` | Directory of pre-rendered static files and assets (e.g. `./dist`) served first with path-traversal checks |
 
-Converts Node's `(req: IncomingMessage, res: ServerResponse)` into a Fetch `Request` and writes the `Response` back (shown in `server.mjs` above).
+```js [title="custom-server.mjs"]
+import http from "node:http";
+import { createNodeAdapter } from "sendary/server";
+import { handler } from "./dist/server/entry.mjs";
 
-### Cloudflare Workers (`createCloudflareAdapter`)
+http
+  .createServer(createNodeAdapter(handler, { staticDir: "./dist" }))
+  .listen(3000);
+```
 
-Returns a Workers module object with `{ fetch(request) }`:
+### createCloudflareAdapter
+
+Returns `{ fetch(request, env?, ctx?): Promise<Response> }` for Cloudflare Workers and Cloudflare Pages. When `env.ASSETS` is present (Cloudflare Pages `_worker.js` or Workers Static Assets), `GET`/`HEAD` requests are delegated to `env.ASSETS.fetch(request)` first and fall through to the SSR/API handler on `404` (skipping `/_sendary/data`). Pass `{ assets: false }` to disable automatic `env.ASSETS` lookup.
 
 ```ts [title="worker.ts"]
 import { createCloudflareAdapter } from "sendary/server";
-import { handler } from "./handler";
+import { handler } from "./server/entry.mjs";
 
 export default createCloudflareAdapter(handler);
 ```
 
-### Vercel (`createVercelAdapter`)
+<Box type="info">
+  `sendary/server` avoids top-level `node:fs` and `node:path` imports so it bundles cleanly for edge runtimes. On Cloudflare Workers, enable `compatibility_flags = ["nodejs_compat"]` (or `"nodejs_als"`) in `wrangler.toml` for `AsyncLocalStorage` SSR context support.
+</Box>
 
-Returns `{ GET, HEAD, fetch }` handlers compatible with Vercel Functions:
+### createVercelAdapter
+
+Returns `{ GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, fetch }` for Vercel Edge / Serverless Functions. Accepts optional `{ headers, onResponse }` runtime options (as do `createNodeAdapter`, `createCloudflareAdapter`, and `createNetlifyAdapter`):
 
 ```ts [title="api/ssr.ts"]
 import { createVercelAdapter } from "sendary/server";
-import { handler } from "../handler";
+import { handler } from "../dist/server/entry.mjs";
 
-export const { GET, HEAD } = createVercelAdapter(handler);
+export const { GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS } =
+  createVercelAdapter(handler, {
+    headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+  });
 ```
 
-### Netlify (`createNetlifyAdapter`)
+### createVercelRewrites & findMissingVercelRewrites
 
-Returns a Netlify Functions v2 `(request: Request) => Promise<Response>` handler:
+- **`createVercelRewrites(routes, apiRoutes?, destination?)`** — Converts Sendary SSR/API route keys into Vercel `vercel.json` rewrite rules (including `/_sendary/data`).
+- **`findMissingVercelRewrites(vercelConfig, expectedRewrites)`** — Returns any expected rewrite rules missing from a parsed Vercel config. Used automatically during Vite build when using the Vercel adapter.
 
-```ts [title="netlify/functions/ssr.ts"]
+### createNetlifyAdapter
+
+Returns `(request: Request, context?: unknown) => Promise<Response>` for Netlify Functions v2:
+
+```ts [title="netlify/functions/ssr.mjs"]
 import { createNetlifyAdapter } from "sendary/server";
-import { handler } from "../../handler";
+import { handler } from "../../server/entry.mjs";
 
 export default createNetlifyAdapter(handler);
 ```
 
----
+### createNetlifyFunctionConfig
 
-## Request-Scoped SSR Context (`AsyncLocalStorage`)
+Converts Sendary SSR and API route patterns into a Netlify Functions v2 `config` object (`{ path: string[], preferStatic: true }`), including `/_sendary/data`. Automatically emitted in `netlify.mjs` when using `adapter: "netlify"`.
 
-Under the hood, Sendary runs each render inside Node's `AsyncLocalStorage` via `runWithSSRContext()`. This ensures concurrent SSR requests never leak `<Head />` tags, route `params`, `pathname`, or `<Island />` IDs across requests.
+### createSpaRedirectRules & findMissingRedirectRules
 
-If you are building custom server middleware or helper utilities that run during rendering, you can access the active render context with `getSSRContext()`:
+- **`createSpaRedirectRules(spaRoutes)`** — Converts dynamic SPA routes (`renderMode = "spa"`) into `_redirects` rule objects (`{ source, destination, status: 200 }`) for Netlify and Cloudflare Pages.
+- **`findMissingRedirectRules(redirectsContent, expectedRules)`** — Returns any expected rules whose `source` is missing from a `_redirects` file. Used automatically during `vite build` for `adapter: "netlify"` and `adapter: "cloudflare"`.
+
+## SSR Context
+
+Sendary isolates per-request state using Node's `AsyncLocalStorage` so concurrent renders never share Head tags, route parameters, or Island IDs.
+
+### runWithSSRContext
+
+Executes `fn` inside a new request-scoped `SSRRenderContext` store and returns its result:
+
+```ts
+import { runWithSSRContext } from "sendary/server";
+
+const html = runWithSSRContext(
+  { pathname: "/users/42", params: { id: "42" }, preload: [], head: [] },
+  () => renderPage(),
+);
+```
+
+### getSSRContext
+
+Returns the active `SSRRenderContext` (or undefined) for the current async execution context:
 
 ```ts
 import { getSSRContext } from "sendary/server";
@@ -290,6 +262,47 @@ export function currentSSRPathname(): string | undefined {
 }
 ```
 
+### SSRRenderContext
+
+| Field           | Type                  | Description                                                            |
+| --------------- | --------------------- | ---------------------------------------------------------------------- |
+| `pathname`      | `string`              | Active route pathname                                                  |
+| `params`        | `Record<string, any>` | Matched route parameters                                               |
+| `preload`       | `string[]`            | Module preload URLs collected during render                            |
+| `head`          | `SSRHeadEntry[]`      | Head entries (`{ type: "html" \| "preload-data-link", data: string }`) |
+| `islandCounter` | `number`              | Monotonic counter for deterministic Island IDs                         |
+
 <Box type="info">
-  URL hooks from `$sendary-router` (`usePathname`, `useParams`, `useLocation`, `useSearchQuery`, `useHash`, `useURL`) read from this `AsyncLocalStorage` context automatically during both static builds and on-demand SSR.
+  URL hooks from `sendary/router` (usePathname, useParams, useLocation,
+  useSearchQuery, useHash, useURL) read from this AsyncLocalStorage
+  context automatically during both static builds and on-demand SSR.
 </Box>
+
+## Adapter Option
+
+The `adapter` and `serverOutDir` options in your Vite configuration control which entrypoint file Vite build generates and where SSR server files are written (defaults to `<outDir>/server`):
+
+```ts
+type BuiltinServerAdapter =
+  | "node"
+  | "cloudflare"
+  | "vercel"
+  | "netlify"
+  | "none";
+
+interface CustomServerAdapterContext {
+  entryImport: string;
+  outDir: string;
+  serverOutDir: string;
+  base?: string;
+  routes: string[];
+  apiRoutes?: string[];
+}
+
+interface CustomServerAdapter {
+  filename: string;
+  generate: (ctx: CustomServerAdapterContext) => string;
+}
+
+type ServerAdapterOption = BuiltinServerAdapter | CustomServerAdapter;
+```

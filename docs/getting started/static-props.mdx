@@ -2,6 +2,10 @@
 
 During `vite build`, `getStaticParams` decides which routes to generate and `getStaticProps` produces the data for each route. In development, Sendary calls `getStaticParams` to validate the requested URL and runs `getStaticProps` on demand; the result is cached until that page or one of its dependencies changes.
 
+<Box type="info">
+  Need per-request data instead of build-time data? Export `getServerSideProps` (or `export const dynamic = true`) to render that page on demand with SSR. A single page cannot export both `getStaticProps`/`getStaticParams` and `getServerSideProps`. See the [SSR guide](/docs/ssr).
+</Box>
+
 ```ts
 export function getStaticParams() {}
 
@@ -27,8 +31,6 @@ For catch-all routes (`[...slug]` / `[[...slug]]`), pass an array of segments fo
 
 A dynamic page needs `getStaticParams` to be enumerated at build time. If it is omitted,
 Sendary writes a route containing the literal `[param]` placeholder instead.
-
----
 
 ## getStaticProps()
 
@@ -67,9 +69,7 @@ export default function ({ params, props }: PageProps<Props, Params>) {
 `getStaticProps` is optional. Without it, the page receives an empty `props` object and
 its static data entry is marked as empty.
 
----
-
-## `notFound()` and `redirect()`
+## notFound and redirect
 
 You can skip generating a page or emit a static redirect directly from `getStaticProps`:
 
@@ -92,8 +92,6 @@ export async function getStaticProps({ params }: { params: { slug: string } }) {
 
 - `notFound()` skips emitting HTML for that route during `vite build` and returns `404` in dev.
 - `redirect(destination, status?)` writes a static HTML redirect page (`<meta http-equiv="refresh">` + canonical link + `location.replace` fallback) during build.
-
----
 
 ## Typed Helpers
 

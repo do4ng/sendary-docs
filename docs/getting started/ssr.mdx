@@ -1,0 +1,214 @@
+Sendary pre-renders pages statically (SSG) by default, and supports **SSR** in the same project. Any page that exports `getServerSideProps` (or `export const dynamic = true`) is automatically rendered on demand per request.
+
+<Box type="info">
+  A complete runnable SSR playground is available in the repository at
+  [`playgrounds/server`](https://github.com/zely-js/sendary/tree/v2-dev/playgrounds/server).
+  For low-level handler, adapter, and context references, see the [Server & SSR
+  API](/docs/server).
+</Box>
+
+## SSR vs. SSG
+
+Sendary inspects each page's exports statically at compile time and assigns every route a render mode (SSG, SPA, or SSR):
+
+| Page exports                                                     | Render mode       | Build output                              |
+| ---------------------------------------------------------------- | ----------------- | ----------------------------------------- |
+| `getServerSideProps`                                             | **SSR**           | Bundled into `dist/server/entry.mjs`      |
+| `export const dynamic = true`                                    | **SSR**           | Bundled into `dist/server/entry.mjs`      |
+| `export const renderMode = "spa"`                                | **SPA**           | Static HTML shell under `dist/_spa/*.html` ([Static SPA Mode](/docs/spa)) |
+| `getStaticProps` / `getStaticParams`                             | **SSG**           | Pre-rendered `.html` + `dist/data/*.json` |
+| Neither (plain React component)                                  | **SSG**           | Pre-rendered `.html`                      |
+| Conflicting exports (e.g. `renderMode = "spa"` with data loaders, or `getServerSideProps` with `getStaticProps`/`getStaticParams`) | **Compile error** | Rejected at compile time                  |
+
+During Vite build:
+
+- Sendary skips static HTML and JSON data generation for SSR routes (and removes conflicting static index HTML when the root route is SSR).
+- All server-only exports (`getStaticProps`, `getStaticParams`, `getServerSideProps`, `dynamic`) are stripped before bundling client chunks, so server-only imports (database clients, secrets, Node built-ins, and server helpers) are never shipped to the browser.
+- If a project has **no SSR routes**, Sendary emits **zero server files**—pure SSG builds remain 100% static.
+
+<Box type="info">
+  In development mode (Vite dev), both SSG and SSR pages are rendered 100% on the client side while data loaders execute on the server and return JSON. Full server-side HTML rendering runs in production builds.
+</Box>
+
+## SSR Pages
+
+Export `getServerSideProps` from any page file to opt that route into per-request rendering. You can return props directly, return `notFound()` for a 404 response, or return `redirect()` for an HTTP redirect:
+
+```tsx [title="pages/users/[id].tsx"]
+import {
+  defineServerSideProps,
+  notFound,
+  redirect,
+  type InferServerSideProps,
+} from "sendary";
+
+export const getServerSideProps = defineServerSideProps<
+  { id: string; tab: string; renderedAt: string },
+  { id: string }
+>(async ({ params, query }) => {
+  if (params.id === "missing") return notFound();
+  if (params.id === "legacy") return redirect("/users/alice", 302);
+
+  return {
+    id: params.id,
+    tab: query.get("tab") ?? "overview",
+    renderedAt: new Date().toISOString(),
+  };
+});
+
+export default function UserPage({
+  props,
+}: {
+  props: InferServerSideProps<typeof getServerSideProps>;
+}) {
+  return (
+    <main>
+      <h1>User: {props.id}</h1>
+      <p>Active tab: {props.tab}</p>
+      <p>Rendered on demand at: {props.renderedAt}</p>
+    </main>
+  );
+}
+```
+
+If a page needs on-demand rendering without a data loader (for example, to render fresh timestamps or read request context in components), export `dynamic = true` instead:
+
+```tsx [title="pages/live.tsx"]
+export const dynamic = true;
+
+export default function LivePage() {
+  return <p>Rendered at {new Date().toISOString()}</p>;
+}
+```
+
+## Server Adapters
+
+Configure the auto-generated entrypoint and output directory via `sendary({ adapter, serverOutDir })`:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      adapter: "node", // "node" | "cloudflare" | "vercel" | "netlify" | "none" | custom
+      serverOutDir: "dist/server", // default: "<outDir>/server"
+    }),
+  ],
+});
+```
+
+By default, Vite build writes `entry.mjs`, the adapter entrypoint (`server.mjs`), and `manifest.json` to `<outDir>/server`. Set `serverOutDir` (relative to the project root or as an absolute path) to emit those files elsewhere—for example `"server"`. For static-first cloud hosts (`"cloudflare"`, `"netlify"`, `"vercel"`), setting `serverOutDir: "server"` is recommended so server bundles are not uploaded inside your static publish directory. The generated Node adapter automatically resolves static assets relative to `serverOutDir` so pre-rendered files in your build output are still served correctly.
+
+| Adapter value            | Generated file in serverOutDir | Description                                                       |
+| ------------------------ | ------------------------------------ | ----------------------------------------------------------------- |
+| `"node"` _(default)_     | `server.mjs`                         | Node HTTP server reading `PORT` (default 3000) and `HOST`         |
+| `"cloudflare"`           | `worker.mjs`                         | Cloudflare Workers / Pages fetch entrypoint (with `env.ASSETS` fallback) |
+| `"vercel"`               | `vercel.mjs`                         | Vercel Edge / Serverless entrypoint (all HTTP methods, fetch, default) |
+| `"netlify"`              | `netlify.mjs`                        | Netlify Functions v2 entrypoint with `config` (`preferStatic: true`) |
+| `"none"`                 | _(none)_                             | Emits only `entry.mjs` and `manifest.json`                        |
+| `{ filename, generate }` | `<filename>`                         | Custom ESM entrypoint generator                                   |
+
+### Custom Adapter
+
+```ts [title="vite.config.ts"]
+sendary({
+  adapter: {
+    filename: "bun.mjs",
+    generate: ({ entryImport }) => `
+import { handler } from ${JSON.stringify(entryImport)};
+
+export default {
+  port: Number(process.env.PORT || 3000),
+  fetch: handler,
+};
+`,
+  },
+});
+```
+
+## Client Navigation
+
+When navigating via `<Link>` or `router.push()` in production:
+
+- **Initial page load**: The router consumes inline `<script id="__SENDARY_DATA__">` once during hydration without triggering an extra network request.
+- **Navigating to an SSG route**: Fetches static JSON from `data/<id>.json` and caches it in `router.data`.
+- **Navigating to an SPA route**: Skips `/_sendary/data` fetches and renders immediately on the client. See [Static SPA Mode](/docs/spa).
+- **Navigating to an SSR route**: By default, fetches fresh JSON from `/_sendary/data?path=<encodedPathAndQuery>` with `Cache-Control: no-store`. Server `redirect()` responses are followed automatically, and `router.prefetch()` only preloads the page's JavaScript chunk without invoking `getServerSideProps`.
+
+## Client-Side SSR Cache
+
+Because SSR pages often contain dynamic or user-specific data, client-side caching is **disabled by default**. You can opt in via `ssrCache` in your Vite configuration to cache SSR page data in browser memory across client-side navigations:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      ssrCache: true, // or pass an options object
+    }),
+  ],
+});
+```
+
+Pass an options object for fine-grained control:
+
+```ts [title="vite.config.ts"]
+sendary({
+  ssrCache: {
+    ttl: 30_000, // cache lifetime in ms (default: 30000, supports Infinity)
+    maxEntries: 50, // LRU cache size limit (default: 50)
+    staleWhileRevalidate: true, // serve expired data immediately and refresh in background
+    prefetch: true, // allow <Link prefetch> and router.prefetch() to warm SSR cache
+  },
+});
+```
+
+| Option                 | Type      | Default  | Description                                                                                  |
+| ---------------------- | --------- | -------- | -------------------------------------------------------------------------------------------- |
+| `enabled`              | `boolean` | `true`   | Enable or disable client-side SSR caching (when passing an options object)                   |
+| `ttl`                  | `number`  | `30000`  | Time-to-live in milliseconds before a cached entry expires (`Infinity` disables expiration)  |
+| `maxEntries`           | `number`  | `50`     | Maximum number of cached SSR entries kept in memory (least-recently-used entries are evicted) |
+| `staleWhileRevalidate` | `boolean` | `false`  | Serve expired cache entries immediately while refreshing fresh data in the background        |
+| `prefetch`             | `boolean` | `false`  | Allow `router.prefetch()` and `<Link prefetch>` to fetch and cache SSR page data             |
+
+### Cache Behavior
+
+- **Client-side only**: Entries live in memory inside the current browser tab (`router.ssrCache`) and are cleared on full page reloads or dev HMR updates. Server responses still send `Cache-Control: no-store`.
+- **Keyed by pathname and query string**: `/users/1?tab=overview` and `/users/1?tab=posts` are cached independently.
+- **Hydration seeding**: The initial inline `__SENDARY_DATA__` payload is stored in the SSR cache on hydration, so navigating away and returning within `ttl` avoids a refetch.
+- **Only 2xx responses are cached**: `redirect()`, `notFound()` (404), and 5xx error responses are never cached.
+
+### Runtime Cache Control
+
+You can invalidate cached entries, clear the entire cache, or bypass the cache for a single navigation using `useRouter()` or `router` from `sendary/router`:
+
+```tsx
+import { useRouter } from "sendary/router";
+
+function ProfileActions() {
+  const { push, invalidateCache } = useRouter();
+
+  async function handleSave() {
+    await fetch("/api/profile", { method: "POST" });
+
+    // Invalidate a specific query variant, a pathname (and all its query variants),
+    // a RegExp, a predicate function, or call with no arguments to clear all entries
+    invalidateCache("/users/1");
+
+    // Or force a fresh fetch on navigation
+    await push("/users/1", { bypassCache: true });
+  }
+
+  return <button onClick={handleSave}>Save</button>;
+}
+```
+
+See the [`sendary/router` API](/docs/sendary-router#ssr-cache-control) for `router.configureSSRCache()`, `router.invalidateCache()`, and `router.clearCache()`.
