@@ -1,0 +1,179 @@
+`@sendary/docs` compiles Markdown and MDX on the server during static generation using `@mdx-js/mdx`, `remark-gfm`, and `rehype-pretty-code` (Shiki). In the browser, compiled function bodies are evaluated directly without shipping the MDX compiler or `acorn-jsx` to clients.
+
+---
+
+## File Resolution
+
+For each post in a section, `@sendary/docs` looks for source files in this order:
+
+1. `<root>/<directory>/<category>/<slug>.mdx`
+2. `<root>/<directory>/<category>/<slug>.md`
+3. `<root>/<directory>/<slug>.mdx`
+4. `<root>/<directory>/<slug>.md`
+
+Category directory names are lowercased (`"Getting Started"` → `getting started`).
+
+---
+
+## Built-in MDX Components
+
+The following components are available globally in all `.mdx` files without importing them:
+
+### `<Box>`
+
+Callout containers supporting `info`, `warning`, `error`, and `tip` variants:
+
+```mdx
+<Box type="info" title="Note">
+  Zero-config docs powered by Sendary.
+</Box>
+
+<Box type="warning">Be sure to set `url` to emit `sitemap.xml`.</Box>
+```
+
+### `<Badge>`
+
+Inline status badges using the same color variants:
+
+```mdx
+SSR Support <Badge type="tip">New</Badge>
+```
+
+### `<Tabs>` and `<TabItem>`
+
+Tabbed code or content switchers:
+
+````mdx
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/docs
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/docs
+    ```
+  </TabItem>
+</Tabs>
+````
+
+---
+
+## Syntax Highlighting & Custom MDX
+
+Customize the Shiki light/dark themes, attach extra remark/rehype plugins, or register custom React components via `mdx`:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  mdx: {
+    codeTheme: {
+      dark: "github-dark",
+      light: "github-light",
+    },
+    remarkPlugins: [],
+    rehypePlugins: [],
+    components: "./mdx/components.tsx",
+  },
+});
+```
+
+Your custom components module can export a named `components` object or a default export — it is merged on top of the built-in components:
+
+```tsx [title="mdx/components.tsx"]
+export const components = {
+  Callout: ({ children }: { children: React.ReactNode }) => (
+    <aside className="custom-callout">{children}</aside>
+  ),
+};
+```
+
+---
+
+## Blog Support
+
+Blog routes (`/blog` and `/blog/[slug]`) are **disabled by default**. When disabled, `@sendary/docs` ignores the built-in blog pages so no `/blog` HTML is generated.
+
+### Local Markdown / MDX Blog
+
+Set `blog: true` or pass an options object to load `.md` / `.mdx` posts from `<root>/blog` (or a custom `blog.dir`):
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    dir: "blog",
+    title: "Blog",
+    description: "Release notes and updates.",
+    searchPlaceholder: "Filter posts...",
+    defaultAuthor: { name: "Maintainer", role: "Core Team" },
+  },
+});
+```
+
+Supported frontmatter fields (parsed via `sendary/content`):
+
+```mdx [title="blog/hello-world.mdx"]
+---
+title: Hello World
+description: Our first blog post powered by @sendary/docs.
+date: 2026-12-31
+category: Release
+tags: [release, docs]
+author: do4ng
+readTime: 3 min read
+pinned: false
+---
+
+Welcome to our blog!
+```
+
+Posts are automatically sorted by `pinned` (first), numeric `position` (ascending), `updatedAt` (descending), and `date` (descending). Previous/next navigation links are generated automatically.
+
+### Custom Blog Provider (CMS / Supabase)
+
+To load blog posts from an external CMS instead of local files, supply a `provider` implementing `listPosts()` and `getPost(slug)`:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
+
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    title: "Blog",
+    description: "Release notes and updates.",
+    defaultAuthor: { name: "do4ng", role: "Maintainer" },
+    provider: {
+      listPosts: fetchBlogPosts,
+      getPost: fetchBlogPostDetail,
+    },
+  },
+});
+```
+
+The `BlogProvider` contract:
+
+```ts
+interface BlogProvider {
+  listPosts: () => Promise<BlogPost[]> | BlogPost[];
+  getPost: (slug: string) => Promise<BlogPostDetail> | BlogPostDetail;
+}
+
+interface BlogPostDetail {
+  post: BlogPost | null;
+  content: string | null; // Raw Markdown/MDX compiled on the server
+  previousPost: BlogPost | null;
+  nextPost: BlogPost | null;
+}
+```
+
+<Box type="tip">
+  This documentation site (`sendary.vercel.app`) uses `@sendary/docs` with a custom Supabase `provider` to publish blog posts while keeping documentation pages in Git.
+</Box>

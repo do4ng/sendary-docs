@@ -1,0 +1,115 @@
+`@sendary/docs` uses standard CSS with CSS custom properties — no Sass or runtime CSS-in-JS is required. You can customize colors, inject global components, override built-in pages, or compose its exported React components directly.
+
+---
+
+## Color Mode & Custom Styles
+
+Set the initial color mode with `theme.defaultMode` (`"dark"` or `"white"`). An inline anti-FOUC script reads `localStorage` before hydration so the theme never flashes on load.
+
+Pass extra CSS files in `theme.styles` (relative to project root or package specifiers) to override the built-in variables:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  theme: {
+    defaultMode: "dark",
+    styles: ["./styles/custom.css"],
+  },
+});
+```
+
+Common CSS custom properties defined in `@sendary/docs/styles/vars.css`:
+
+```css [title="styles/custom.css"]
+html {
+  --primary-100: #0f766e;
+  --primary-100-dark: #115e59;
+  --bg-100: #ffffff;
+  --bg-200: #f8fafc;
+  --text-100: #0f172a;
+  --border-subtle: #e2e8f0;
+}
+
+html.dark {
+  --primary-100: #2dd4bf;
+  --primary-100-dark: #5eead4;
+  --bg-100: #0b1120;
+  --bg-200: #111827;
+  --text-100: #f1f5f9;
+  --border-subtle: #1e293b;
+}
+```
+
+---
+
+## Layout Slot (`theme.layoutSlot`)
+
+To mount global client UI (such as analytics, toast notifications, or a banner) inside `DocsLayout` without replacing the entire layout, point `theme.layoutSlot` to a component module:
+
+```tsx [title="components/analytics.tsx"]
+"use client";
+
+import { Analytics } from "@vercel/analytics/react";
+
+export default function VercelAnalytics() {
+  return <Analytics />;
+}
+```
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  theme: {
+    layoutSlot: "./components/analytics.tsx",
+  },
+});
+```
+
+---
+
+## Overriding or Adding Pages
+
+`@sendary/docs` leverages Sendary's layered `pagesDir` support. If your project contains a `pages/` directory:
+
+- Any file matching a built-in route (for example `pages/index.tsx` or `pages/_layout.tsx`) **overrides** the built-in page.
+- Any new file (for example `pages/showcase.tsx`) **adds** an extra static route alongside your docs and blog.
+
+```tsx [title="pages/showcase.tsx"]
+export default function Showcase() {
+  return (
+    <main style={{ padding: "6rem 1.5rem", maxWidth: 780, margin: "0 auto" }}>
+      <h1>Showcase</h1>
+      <p>Sites built with My Project.</p>
+    </main>
+  );
+}
+```
+
+---
+
+## Package Exports
+
+| Entrypoint             | Purpose                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `@sendary/docs`        | `defineConfig`, `sendaryDocs`, `resolveDocsConfig`, `loadDocsConfig`, search/SEO APIs |
+| `@sendary/docs/client` | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `Content`, `Header`, `DocsSearch`, `TableOfContents`, `ThemeSelector`, `TopProgressBar`, hooks |
+| `@sendary/docs/server` | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, `getBlogIndexStaticProps`, `getBlogPostStaticParams`, `getBlogPostStaticProps` |
+| `@sendary/docs/styles/*` | Built-in stylesheets (`global.css`, `style.css`, `vars.css`, etc.)                  |
+
+---
+
+## Deployment
+
+Running `sendary-docs build` generates a pure static site inside `dist/` (including `search-index.json`, `sitemap.xml`, and `llms.txt`). Deploy `dist/` to any static host such as Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
+
+For clean URLs on Vercel, add `vercel.json`:
+
+```json [title="vercel.json"]
+{
+  "cleanUrls": true
+}
+```
+
+See [Deploy](/docs/deploy) for host-specific configuration guides.

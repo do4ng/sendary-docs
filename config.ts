@@ -49,7 +49,6 @@ const config: Config[] = [
           { "sendary-router": "Router" },
           { content: "Content Collections" },
           { server: "Server & SSR" },
-          { "sendary-docs": "@sendary/docs" },
         ],
       },
       {
@@ -65,6 +64,15 @@ const config: Config[] = [
         posts: [
           { island: "<Island />" },
           { "islands-architecture": "Architecture and Limitations" },
+        ],
+      },
+      {
+        name: "@sendary/docs",
+        posts: [
+          { "sendary-docs": "Getting Started" },
+          { "docs-configuration": "Configuration" },
+          { "docs-mdx-and-blog": "MDX & Blog" },
+          { "docs-customization": "Customization & Deployment" },
         ],
       },
       {
