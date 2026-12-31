@@ -77,7 +77,7 @@ const config: Config[] = [
   {
     title: "sendary-docs",
     label: "@sendary/docs",
-    icon: "file-code-line",
+    icon: "booklet-line",
     target: "getting-started",
     category: [
       {
