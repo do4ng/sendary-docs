@@ -1,0 +1,71 @@
+`sendary/content`는 `getStaticParams()`와 `getStaticProps()` 내부에서 Markdown/MDX 파일을 불러오는 가볍고 의존성 없는 콘텐츠 레이어입니다.
+
+```ts
+import {
+  defineCollection,
+  getCollection,
+  getEntry,
+  parseFrontmatter,
+  renderMarkdownToHtml,
+} from "sendary/content";
+```
+
+## 컬렉션 정의하기
+
+기본적으로 `"blog"`라는 이름의 컬렉션은 `<root>/content/blog` 경로의 `.md`/`.mdx` 파일을 읽습니다. 커스텀 `dir`, `extensions`, 선택적 `schema` 검증기(일반 함수 또는 Zod 호환 `{ parse }` 객체)를 전달할 수 있습니다:
+
+```ts [title="content/collections.ts"]
+import { defineCollection } from "sendary/content";
+
+export const blog = defineCollection({
+  name: "blog",
+  schema: (raw) => ({
+    title: String(raw.title),
+    date: String(raw.date),
+    draft: Boolean(raw.draft),
+  }),
+});
+```
+
+## 페이지에서 항목 불러오기
+
+`getStaticParams()`와 `getStaticProps()`에서 `getCollection()` 및 `getEntry()`를 사용하세요:
+
+```tsx [title="pages/blog/[slug].tsx"]
+import { getCollection, getEntry } from "sendary/content";
+import { notFound } from "sendary";
+import { blog } from "../../content/collections";
+
+export function getStaticParams() {
+  const posts = getCollection(blog, {
+    filter: (entry) => !entry.data.draft,
+  });
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
+export function getStaticProps({ params }: { params: { slug: string } }) {
+  const post = getEntry(blog, params.slug);
+  if (!post) return notFound();
+  return { post };
+}
+
+export default function BlogPost({ props }: any) {
+  return (
+    <article>
+      <h1>{props.post.data.title}</h1>
+      <div dangerouslySetInnerHTML={{ __html: props.post.html }} />
+    </article>
+  );
+}
+```
+
+반환되는 각 항목의 구조:
+
+| 속성       | 타입     | 설명                                         |
+| ---------- | -------- | -------------------------------------------- |
+| `id`       | `string` | 컬렉션 디렉토리 기준 상대 경로               |
+| `slug`     | `string` | URL용 슬러그 (확장자 및 `/index` 제거됨)     |
+| `filePath` | `string` | 원본 파일 절대 경로                          |
+| `data`     | `T`      | 파싱 및 검증된 frontmatter 데이터            |
+| `body`     | `string` | frontmatter가 제거된 원본 Markdown/MDX 본문  |
+| `html`     | `string` | `renderMarkdownToHtml()`로 렌더링된 HTML     |

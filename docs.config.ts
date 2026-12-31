@@ -168,7 +168,7 @@ export default defineConfig({
                   { options: "옵션" },
                   { deploy: "배포" },
                   { sitemap: "사이트맵" },
-                  { i18n: "다국어 (i18n)" },
+                  { i18n: "다국어" },
                 ],
               },
               {
@@ -241,6 +241,7 @@ export default defineConfig({
                 name: "v2",
                 dir: "v2",
                 posts: [
+                  { "2-0-0-beta-8": "v2.0.0-beta.8" },
                   { "2-0-0-beta-7": "v2.0.0-beta.7" },
                   { "2-0-0-beta-6": "v2.0.0-beta.6" },
                 ],

@@ -1,0 +1,97 @@
+## 폴더 및 파일 규칙
+
+### 폴더
+
+루트 디렉토리의 폴더는 파일의 용도를 구분하는 데 사용됩니다.  
+가장 기본이 되는 폴더는 **`/pages/`** 디렉토리이며, 모든 라우트 관련 파일이 여기에 위치합니다. 이 경로는 `sendary()`의 `pagesDir` 옵션으로 변경할 수 있습니다.
+
+| 디렉토리    |                |
+| ----------- | -------------- |
+| **/pages/** | 페이지 디렉토리 |
+
+### 파일
+
+특정 파일명은 **특수 라우팅 파일**로 취급되며 직접 라우트로 포함되지 않습니다.  
+이 파일들은 레이아웃과 에러 처리 같은 프레임워크 수준의 동작을 제공합니다.
+
+| 파일명       | 확장자                       | 설명                         |
+| ------------ | ---------------------------- | ---------------------------- |
+| **\_layout** | `.tsx`, `.jsx`, `.ts`, `.js` | 레이아웃 컴포넌트 래퍼        |
+| **\_error**  | `.tsx`, `.jsx`, `.ts`, `.js` | 에러 페이지 (예: 404)        |
+
+`/pages/` 내부의 비페이지 파일(스타일시트, 이미지, `*.test.*`, `*.spec.*`, `*.d.ts`, 도트 파일, `_layout`/`_error`를 제외한 `_` 접두사 헬퍼 파일)은 자동으로 무시됩니다. `sendary()`의 `extensions`와 `ignore` 옵션으로 탐색 규칙을 커스터마이징할 수 있습니다.
+
+## 라우트
+
+다음 예시는 파일명이 라우트로 매핑되는 방식을 보여줍니다:
+
+| 파일명          | 확장자         | 경로     |
+| --------------- | -------------- | -------- |
+| `index`         | `.tsx`, `.jsx` | /        |
+| `foo/index`     | `.tsx`, `.jsx` | /foo     |
+| `foo/bar`       | `.tsx`, `.jsx` | /foo/bar |
+| `foo/bar/index` | `.tsx`, `.jsx` | /foo/bar |
+
+## 라우트 그룹
+
+폴더 이름을 괄호 `(group)`으로 감싸면 URL에 폴더 이름을 추가하지 않고도 페이지를 정리하거나 공통 `_layout`을 적용할 수 있습니다.
+
+| 파일명                    | 경로       |
+| ------------------------- | ---------- |
+| `(marketing)/pricing.tsx` | `/pricing` |
+| `(marketing)/about.tsx`   | `/about`   |
+
+그룹 안에 `(marketing)/_layout.tsx`를 배치하면 URL은 깔끔하게 유지한 채 해당 그룹의 라우트에만 레이아웃이 적용됩니다.
+
+## 동적 라우트
+
+동적 세그먼트는 대괄호 `[ ]`를 사용해 선언합니다.  
+이를 통해 URL에서 값을 캡처할 수 있습니다.
+
+| 파일명               | 확장자         | 경로          |
+| -------------------- | -------------- | ------------- |
+| `path/[param]`       | `.tsx`, `.jsx` | /\:param      |
+| `path/[param]/index` | `.tsx`, `.jsx` | /\:param      |
+| `path/[param]/list`  | `.tsx`, `.jsx` | /\:param/list |
+
+정적 생성(SSG) 페이지의 경우 동적 라우트는 `getStaticParams()`가 반환하는 값에 대해서만 생성됩니다 ([Static Props](/ko/docs/static-props) 참고). 빌드 시점에 열거할 수 없는 동적 라우트라면 `renderMode = "spa"`를 내보내 정적 SPA 셸을 생성하거나([정적 SPA 모드](/ko/docs/spa)), `getServerSideProps` / `dynamic = true`를 내보내 요청 시점 [SSR](/ko/docs/ssr)로 렌더링할 수 있습니다.
+
+## Catch-All 및 선택적 Catch-All 라우트
+
+하나 이상의 중첩 경로 세그먼트를 매칭하려면 `[...slug]`를, 세그먼트가 없는 인덱스 경로까지 함께 매칭하려면 `[[...slug]]`를 사용하세요.
+
+| 파일명                 | 매칭 경로                                | `params.slug`                   |
+| ---------------------- | ---------------------------------------- | ------------------------------- |
+| `docs/[...slug].tsx`   | `/docs/guides/install`                   | `['guides', 'install']`         |
+| `wiki/[[...slug]].tsx` | `/wiki`, `/wiki/intro`, `/wiki/a/b`      | `[]`, `['intro']`, `['a', 'b']` |
+
+`getStaticParams()`에서는 세그먼트 배열(또는 슬래시로 구분된 문자열)을 반환합니다:
+
+```ts [title="/pages/docs/[...slug].tsx"]
+export function getStaticParams() {
+  return [
+    { slug: ["guides", "getting-started"] },
+    { slug: ["guides", "install"] },
+  ];
+}
+```
+
+여러 라우트가 동일한 URL과 매칭될 때 Sendary는 다음 우선순위로 정렬합니다:
+
+1. 정적 세그먼트 (`/docs/intro`)
+2. 동적 세그먼트 (`/docs/[id]`)
+3. Catch-all 라우트 (`/docs/[...slug]`)
+4. 선택적 Catch-all 라우트 (`/docs/[[...slug]]`)
+
+## 타입 안전한 라우트
+
+Sendary는 `vite dev` 또는 `vite build` 시 라우트 매니페스트를 컴파일할 때마다 발견된 모든 라우트 패턴과 파라미터 형태를 담은 `.sendary/routes.d.ts`를 생성합니다.
+
+`env.d.ts`에 `sendary/env.d.ts`와 함께 생성된 파일을 추가하세요:
+
+```ts [title="env.d.ts"]
+/// <reference path="./.sendary/routes.d.ts" />
+import "sendary/env.d.ts";
+```
+
+이렇게 하면 타입이 지정된 `useParams<"/posts/[id]">()`와 `useRouter().push()` / `useRouter().replace()`의 경로 자동완성을 사용할 수 있습니다. 생성된 타입, catch-all 예시 및 커스텀 라우트 헬퍼는 [TypeScript 가이드의 타입 안전한 라우트](/ko/docs/typescript#type-safe-routes)를 참고하세요.

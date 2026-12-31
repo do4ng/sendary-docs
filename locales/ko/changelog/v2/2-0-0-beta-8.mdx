@@ -1,0 +1,18 @@
+<Box>
+  자세한 내용은 [다국어](/ko/docs/i18n), [@sendary/docs](/ko/sendary-docs/getting-started),
+  그리고 [릴리스 발표 블로그](/ko/blog/introducing-sendary-i18n)를 참고하세요.
+</Box>
+
+## 새로운 기능
+
+- `sendaryI18n()` Vite 플러그인, React 훅(`useLocale`, `useI18n`, `useTranslations`), `<LocaleLink>`, `<LocaleSwitcher>`, `<I18nHtmlSync>`, 순수 `@sendary/i18n/shared` 헬퍼를 포함한 `@sendary/i18n` 패키지를 추가했습니다 ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+- `sendary` 코어에 내장 i18n 라우트 확장, `getStaticProps`/`getStaticParams`/`getServerSideProps`의 `locale` 컨텍스트, `<html lang>`/`dir` 재작성, HTML 및 사이트맵 `hreflang` 대체 링크 지원을 추가했습니다 ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+- `@sendary/docs`에 `@sendary/i18n`을 통합하여 로케일별 설정/섹션, 기본 로케일 Markdown 폴백, 로케일별 BM25 검색 인덱스, 헤더/모바일 `<LocaleSelector />`를 지원합니다 ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+
+## 버그 수정
+
+- `@sendary/docs` 검색 토큰 정규화 후 NFC로 재정규화하여 한글 검색과 하이라이트가 정확하게 동작하도록 수정했습니다 ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+
+## 변경 사항
+
+- `@sendary/docs` 상단 내비게이션 바의 그림자를 제거했습니다 ([1e65300](https://github.com/zely-js/sendary/commit/1e653009a98a837af438132f85aec0bb20d4b6b5))

@@ -1,0 +1,112 @@
+`getStaticParams()`로 정적 페이지 생성에 사용할 파라미터를 제공하고, `getStaticProps()`로 서버에서 정적 데이터를 불러올 수 있습니다.
+
+`vite build` 시에는 `getStaticParams`가 생성할 라우트를 결정하고 `getStaticProps`가 각 라우트의 데이터를 생성합니다. 개발 모드에서는 Sendary가 `getStaticParams`를 호출해 요청된 URL을 검증하고 `getStaticProps`를 요청 시점에 실행하며, 해당 페이지나 의존 파일이 변경될 때까지 결과를 캐싱합니다.
+
+<Box type="info">
+  빌드 시점 데이터 대신 요청마다 새로운 데이터가 필요하다면 `getServerSideProps`(또는 `export const dynamic = true`)를 내보내 해당 페이지를 SSR로 렌더링하세요. 하나의 페이지에서 `getStaticProps`/`getStaticParams`와 `getServerSideProps`를 동시에 내보낼 수 없습니다. [SSR 가이드](/ko/docs/ssr)를 참고하세요.
+</Box>
+
+```ts
+export function getStaticParams() {}
+
+export function getStaticProps() {}
+```
+
+## getStaticParams()
+
+동적 라우트 페이지에서 `getStaticParams`는 정적 라우트를 생성할 파라미터 목록을 제공합니다.  
+빌드 시 이 함수가 반환한 경로들만 생성됩니다.
+
+```ts [title="/pages/[slug].tsx"]
+// pages/[slug].tsx
+export function getStaticParams() {
+  return [{ slug: "hello" }];
+}
+```
+
+- `/hello` => <Badge type="tip">200</Badge>
+- `/foo` => <Badge type="error">404</Badge>
+
+Catch-all 라우트(`[...slug]` / `[[...slug]]`)의 경우 파라미터 값으로 세그먼트 배열을 전달합니다 (예: `{ slug: ["guides", "install"] }`, 선택적 catch-all의 루트 경로는 `[]`).
+
+동적 페이지를 빌드 시점에 열거하려면 `getStaticParams`가 필요합니다. 생략하면 Sendary가 리터럴 `[param]` 플레이스홀더를 포함한 라우트를 작성합니다.
+
+## getStaticProps()
+
+이 함수는 서버에서 정적 데이터를 생성합니다.  
+빌드 중 생성되는 각 라우트마다 한 번 실행되며 반환한 props를 페이지에 전달합니다.
+
+`getStaticProps`는 `StaticPropsContext` 객체를 인자로 받습니다:
+
+| 필드       | 타입                                 | 설명                                  |
+| ---------- | ------------------------------------ | ------------------------------------- |
+| `params`   | `Record<string, string \| string[]>` | 매칭된 라우트 파라미터                |
+| `pathname` | `string`                             | 정규화된 라우트 경로 (예: `/hello/world`) |
+| `mode`     | `'development' \| 'production'`      | 현재 Vite 모드                        |
+
+```tsx [title="/pages/hello/[name].tsx"]
+import type { PageProps } from "sendary";
+
+type Params = { name: string };
+type Props = { message: string };
+
+export function getStaticParams(): Params[] {
+  return [{ name: "world" }, { name: "John" }];
+}
+
+export function getStaticProps({ params, pathname }: { params: Params; pathname: string }): Props {
+  return {
+    message: `Hello ${params.name} (${pathname})`,
+  };
+}
+
+export default function ({ params, props }: PageProps<Props, Params>) {
+  return <h1>{props.message}!</h1>;
+}
+```
+
+`getStaticProps`는 선택 사항입니다. 없으면 페이지는 빈 `props` 객체를 받고 해당 정적 데이터 항목은 비어 있음으로 표시됩니다.
+
+## notFound 및 redirect
+
+`getStaticProps`에서 직접 페이지 생성을 건너뛰거나 정적 리다이렉트를 생성할 수 있습니다:
+
+```tsx [title="/pages/post/[slug].tsx"]
+import { notFound, redirect } from "sendary";
+
+export async function getStaticProps({ params }: { params: { slug: string } }) {
+  if (params.slug === "old-post") {
+    return redirect("/post/new-post", 301);
+  }
+
+  const post = await loadPost(params.slug);
+  if (!post || post.draft) {
+    return notFound();
+  }
+
+  return { post };
+}
+```
+
+- `notFound()`는 `vite build` 시 해당 라우트의 HTML 생성을 건너뛰고 개발 모드에서는 `404`를 반환합니다.
+- `redirect(destination, status?)`는 빌드 시 정적 HTML 리다이렉트 페이지(`<meta http-equiv="refresh">` + canonical 링크 + `location.replace` 폴백)를 생성합니다.
+
+## 타입 헬퍼
+
+`defineStaticProps`와 `InferStaticProps`를 사용하면 `getStaticProps`와 페이지 컴포넌트 간에 prop 타입을 중복 선언하지 않아도 됩니다:
+
+```tsx [title="/pages/index.tsx"]
+import { defineStaticProps, type InferStaticProps, notFound } from "sendary";
+
+export const getStaticProps = defineStaticProps(async ({ mode }) => {
+  if (!mode) return notFound();
+  return { title: "Sendary", builtIn: mode };
+});
+
+type Props = InferStaticProps<typeof getStaticProps>;
+// -> { title: string; builtIn: "development" | "production" }
+
+export default function Home({ props }: { props: Props }) {
+  return <h1>{props.title}</h1>;
+}
+```

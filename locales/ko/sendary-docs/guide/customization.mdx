@@ -1,0 +1,60 @@
+`@sendary/docs`는 Sass나 런타임 CSS-in-JS 없이 CSS 커스텀 프로퍼티 기반의 표준 CSS를 사용합니다. 색상 변수 재정의, 전역 컴포넌트 주입, 내장 페이지 오버라이드가 모두 가능합니다.
+
+## 색상 모드 및 커스텀 스타일
+
+`theme.defaultMode`(`"dark"` 또는 `"white"`)로 초기 테마를 지정하고, `theme.styles`에 추가 CSS 파일을 전달해 변수를 재정의하세요:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  theme: {
+    defaultMode: "dark",
+    styles: ["./styles/custom.css"],
+  },
+});
+```
+
+## 레이아웃 슬롯 (`theme.layoutSlot`)
+
+전체 레이아웃을 교체하지 않고 `DocsLayout` 내부에 분석 스크립트나 토스트 같은 전역 UI를 마운트하려면 `theme.layoutSlot`을 사용하세요:
+
+```tsx [title="components/analytics.tsx"]
+"use client";
+
+import { Analytics } from "@vercel/analytics/react";
+
+export default function VercelAnalytics() {
+  return <Analytics />;
+}
+```
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  theme: {
+    layoutSlot: "./components/analytics.tsx",
+  },
+});
+```
+
+## 페이지 오버라이드 및 추가
+
+프로젝트에 `pages/` 디렉토리가 있으면 Sendary의 계층형 `pagesDir` 기능을 통해:
+
+- 내장 라우트와 일치하는 파일(예: `pages/index.tsx`, `pages/_layout.tsx`)은 내장 페이지를 **오버라이드**합니다.
+- 새 파일(예: `pages/showcase.tsx`)은 문서/블로그와 함께 **추가 정적 라우트**로 생성됩니다.
+
+## 패키지 Export
+
+| 엔트리포인트             | 용도                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `@sendary/docs`          | `defineConfig`, `sendaryDocs`, `resolveDocsConfig`, `loadDocsConfig`, 검색/SEO API           |
+| `@sendary/docs/client`   | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `LocaleSelector`, `useDocsLocale` 등 |
+| `@sendary/docs/server`   | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, 블로그 로더   |
+| `@sendary/docs/styles/*` | 내장 스타일시트 (`global.css`, `style.css`, `vars.css` 등)                                   |
+
+## 배포
+
+`sendary-docs build` 실행 시 `dist/`에 순수 정적 사이트(`search-index.json`, `sitemap.xml`, `llms.txt` 포함)가 생성됩니다. Vercel, Netlify, Cloudflare Pages, GitHub Pages 어디에나 바로 배포할 수 있으며, 자세한 호스트별 설정은 [배포](/ko/docs/deploy)를 참고하세요.

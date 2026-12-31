@@ -1,0 +1,94 @@
+## 로컬 테스트
+
+배포 전에 로컬 환경에서 앱이 정상적으로 동작하는지 확인하세요.
+
+1. 앱을 빌드합니다:
+
+```bash
+vite build
+```
+
+2. 빌드가 완료되면 결과물을 미리 봅니다:
+
+```bash
+vite preview
+```
+
+## 서브 경로 배포 및 Trailing Slash
+
+GitHub Pages(`https://user.github.io/my-repo/`)처럼 서브 경로에 배포할 때는 Vite의 `base` 옵션을 설정하세요. Sendary가 에셋 링크, 데이터 요청, 클라이언트 라우팅, `sitemap.xml` URL에 자동으로 접두사를 붙입니다:
+
+```ts [title="vite.config.ts"]
+export default defineConfig({
+  base: "/my-repo/",
+  plugins: [
+    react(),
+    sendary({
+      site: "https://user.github.io",
+      trailingSlash: "always",
+    }),
+  ],
+});
+```
+
+`trailingSlash` 옵션은 HTML 파일 출력 방식을 제어합니다:
+
+- `"always"` — `/about/index.html`, `/post/hello/index.html`로 출력
+- `"never"` — `/about.html`, `/post/hello.html`로 출력
+- `"preserve"` (기본값) — 정적 페이지는 하위 디렉토리의 `index.html`, 동적 페이지는 `.html`로 출력
+
+## 호스팅 제공업체
+
+### Netlify
+
+Netlify는 기본적으로 클린 URL을 지원하므로 순수 SSG 앱은 별도 설정 없이 배포할 수 있습니다. 리다이렉트 없는 일관된 URL이 필요하다면 `trailingSlash: "always"`를 설정하세요.
+
+[정적 SPA 모드](/ko/docs/spa)를 사용한다면 `public/_redirects`에 `/_spa/*.html` 셸을 가리키는 규칙을 추가하세요.
+
+하이브리드 SSR 또는 API 라우트를 사용한다면 `serverOutDir: "server"`로 설정하고 `netlify: { entry: true }`를 활성화해 `netlify/functions/ssr.mjs`를 자동 생성하세요:
+
+```ts [title="vite.config.ts"]
+sendary({
+  adapter: "netlify",
+  serverOutDir: "server",
+  netlify: { entry: true },
+});
+```
+
+### Cloudflare Pages & Workers
+
+Cloudflare Pages는 정적 SSG 출력(`dist/`)과 `404.html`을 직접 서빙합니다. `trailingSlash: "never"`를 설정하면 모든 라우트가 `.html` 파일로 일관되게 생성됩니다.
+
+하이브리드 SSR/API 라우트를 Cloudflare Workers / Pages에 배포할 때는:
+
+- `serverOutDir: "server"`로 설정해 서버 번들이 정적 공개 폴더(`dist/`)에 업로드되지 않도록 하세요.
+- `AsyncLocalStorage` 컨텍스트 격리를 위해 `wrangler.toml`에 `compatibility_flags = ["nodejs_compat"]`(또는 `"nodejs_als"`)를 활성화하세요.
+- 생성된 `worker.mjs`는 `env.ASSETS`로 정적 파일을 먼저 서빙한 뒤 SSR/API 라우트로 전달합니다.
+
+### Vercel
+
+`vercel.json`을 수정하세요:
+
+```json
+{
+  "cleanUrls": true
+}
+```
+
+[정적 SPA 모드](/ko/docs/spa)와 `adapter: "vercel"`을 함께 사용하면 빌드 시 `vercel.json`의 rewrite 규칙 누락 여부를 자동으로 검사합니다.
+
+## SSR & 서버 어댑터
+
+요청 시점 SSR 라우트가 포함되어 있으면 `vite build` 시 `entry.mjs`와 런타임 엔트리포인트가 `serverOutDir`(기본 `dist/server/`)에 생성됩니다:
+
+<Box type="info">
+  정적 우선 클라우드 호스트(Netlify, Cloudflare Pages, Vercel)에 배포할 때는 서버 번들이 공개 정적 에셋으로 업로드되지 않도록 반드시 `serverOutDir: "server"`를 설정하세요.
+</Box>
+
+기본 `"node"` 어댑터는 다음 명령으로 바로 실행할 수 있습니다:
+
+```bash
+node dist/server/server.mjs
+```
+
+자세한 어댑터 설정은 [SSR 가이드](/ko/docs/ssr)와 [Server & SSR API](/ko/docs/server)를 참고하세요.

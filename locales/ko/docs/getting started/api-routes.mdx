@@ -1,0 +1,92 @@
+Sendary는 `pages/api/**` 경로 아래의 파일 기반 API 라우트를 지원합니다. `pages/api/` 내부 파일은 표준 Web Fetch API `Request` / `Response` 객체를 사용하는 서버 전용 엔드포인트로 컴파일되며 클라이언트 번들, React 페이지 컴파일, 정적 HTML 생성에서 제외됩니다.
+
+<Box type="info">
+  저수준 핸들러, 어댑터 및 타입 레퍼런스(`defineApiHandler`, `dispatchApiRoute`, `extractApiHandlers`)는 [Server & SSR API](/ko/docs/server)를 참고하세요.
+</Box>
+
+## 파일 기반 API 라우팅
+
+`pages/api/**` 아래의 파일은 페이지와 동일한 규칙으로 `/api/*` URL에 매핑됩니다:
+
+| 파일 경로                        | 매칭 URL                       | `params`                      |
+| -------------------------------- | ------------------------------ | ----------------------------- |
+| `pages/api/index.ts`             | `/api`                         | `{}`                          |
+| `pages/api/health.ts`            | `/api/health`                  | `{}`                          |
+| `pages/api/users/[id].ts`        | `/api/users/42`                | `{ id: "42" }`                |
+| `pages/api/files/[...path].ts`   | `/api/files/docs/intro`        | `{ path: ["docs", "intro"] }` |
+| `pages/api/items/[[...slug]].ts` | `/api/items`, `/api/items/a/b` | `{}`, `{ slug: ["a", "b"] }`  |
+
+라우트 우선순위는 페이지와 동일합니다: 정적 라우트 → 동적 `[param]` → catch-all `[...slug]` → 선택적 catch-all `[[...slug]]`.
+
+`_`나 `.`로 시작하는 파일/디렉토리, `.d.ts`, `.test.*` / `.spec.*` 파일은 무시되므로 헬퍼 파일(`pages/api/_db.ts`)을 함께 둘 수 있습니다. 최상위 `pages/api.tsx` 파일은 일반 React 페이지로 계속 동작합니다.
+
+## 핸들러 작성하기
+
+처리할 HTTP 메서드 이름(`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`)으로 함수를 export하세요. 각 핸들러는 `ApiRouteContext`를 받아 `Response`(또는 `Promise<Response>`)를 반환합니다:
+
+```ts [title="pages/api/health.ts"]
+export function GET() {
+  return Response.json({ status: "ok", timestamp: Date.now() });
+}
+```
+
+타입이 지정된 파라미터나 요청 본문은 `ApiRouteContext` 또는 `defineApiHandler`를 사용하세요:
+
+```ts [title="pages/api/users/[id].ts"]
+import { defineApiHandler, type ApiRouteContext } from "sendary";
+
+export const GET = defineApiHandler<{ id: string }>(({ params, query }) => {
+  return Response.json({
+    id: params.id,
+    tab: query.get("tab") ?? "profile",
+  });
+});
+
+export async function POST({
+  params,
+  request,
+}: ApiRouteContext<{ id: string }>) {
+  const body = await request.json();
+
+  return Response.json({ id: params.id, updated: body }, { status: 201 });
+}
+
+export function DELETE({ params }: ApiRouteContext<{ id: string }>) {
+  return Response.json({ deleted: params.id });
+}
+```
+
+### 핸들러 컨텍스트
+
+| 속성       | 타입              | 설명                                                        |
+| ---------- | ----------------- | ----------------------------------------------------------- |
+| `request`  | `Request`         | 표준 Web Fetch `Request`                                    |
+| `params`   | `ParamsType`      | 매칭된 라우트 파라미터 (catch-all은 `string[]`)             |
+| `pathname` | `string`          | 정규화된 요청 경로 (예: `/api/users/42`)                    |
+| `query`    | `URLSearchParams` | `request.url`에서 파싱된 쿼리 문자열                        |
+| `headers`  | `Headers`         | 요청 헤더 (`request.headers`)                               |
+
+## 프로덕션 빌드 및 어댑터
+
+`vite build` 시 API 라우트가 포함된 앱은(SSR 페이지가 없는 순수 SSG 앱이라도) `serverOutDir`(기본 `<outDir>/server`)에 서버 번들을 생성합니다:
+
+- `entry.mjs` — 모든 API 라우트와 SSR 페이지를 번들링하고 `handler`, `apiRoutes`, `createHandler`를 export합니다.
+- `manifest.json` — 빌드된 `routes`와 `apiRoutes` 목록입니다.
+- 어댑터 엔트리포인트(`server.mjs`, `worker.mjs`, `vercel.mjs`, `netlify.mjs`) — `sendary({ adapter, serverOutDir })`로 설정합니다.
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      adapter: "node", // "node" | "cloudflare" | "vercel" | "netlify" | "none" | custom
+    }),
+  ],
+});
+```
+
+기본 `"node"` 어댑터는 `dist/`의 정적 페이지와 에셋을 직접 서빙하면서 `/api/*` 및 SSR 요청을 `entry.mjs`로 전달합니다. `"vercel"` 어댑터의 `vercel.mjs`는 `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, `fetch`를 export합니다.

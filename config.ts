@@ -42,7 +42,7 @@ const config: Config[] = [
           { options: "Options" },
           { deploy: "Deploy" },
           { sitemap: "Sitemap" },
-          { i18n: "Internationalization (i18n)" },
+          { i18n: "Internationalization" },
         ],
       },
       {
@@ -107,6 +107,7 @@ const config: Config[] = [
       {
         name: "v2",
         posts: [
+          { "2-0-0-beta-8": "v2.0.0-beta.8" },
           { "2-0-0-beta-7": "v2.0.0-beta.7" },
           { "2-0-0-beta-6": "v2.0.0-beta.6" },
         ],

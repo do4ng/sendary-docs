@@ -1,0 +1,21 @@
+<Box>
+  자세한 내용은 [@sendary/docs](/ko/sendary-docs/getting-started), [옵션](/ko/docs/options),
+  그리고 [릴리스 발표 블로그](/ko/blog/introducing-sendary-docs)를 참고하세요.
+</Box>
+
+## 새로운 기능
+
+- `sendary-docs` CLI, BM25 검색, 사이트맵/llms 생성 및 선택적 블로그를 포함한 VitePress 스타일 문서 프레임워크 `@sendary/docs` 패키지를 추가했습니다 ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- 계층형 `pagesDir` 배열, `html` 옵션을 포함한 제로 설정 가상 `index.html`, `compileOptions.external` / `compileOptions.esbuildPlugins`를 지원합니다 ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- `@sendary/docs`에 섹션 루트 리다이렉트(`/[category]`)와 커스텀 `section.label` 지원을 추가했습니다 ([87ad52b](https://github.com/zely-js/sendary/commit/87ad52bd49c60cfec6a675aad96bb3e13cb25925))
+- `create-sendary`에 `--docs` 스타터 템플릿을 추가하고 검색 결과에 섹션 아이콘을 표시합니다 ([2471fab](https://github.com/zely-js/sendary/commit/2471fab71a046ee692c0742abe860c0cea7af243))
+
+## 버그 수정
+
+- 페이지 export 분석에서 재내보낸 default(`export { Foo as default } from '...'`)를 인식하고 pre-enforce 플러그인에서 `$sendary-router`를 해석합니다 ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- `@sendary/docs` 클라이언트 런타임에서 `@mdx-js/mdx`를 번들링하지 않고 컴파일된 MDX 함수 본문을 직접 실행하도록 수정했습니다 ([f6b6357](https://github.com/zely-js/sendary/commit/f6b635715294929be7d9a0391819e76d42abd0c1))
+
+## 변경 사항
+
+- `sendary-docs` CLI 파서를 `animaux`로 마이그레이션했습니다 ([e2b1e3a](https://github.com/zely-js/sendary/commit/e2b1e3aa2642c555a5cd7ad24d8cd9aa68b16178))
+- 문서 스타터 템플릿의 `## Development` 앞 불필요한 구분선을 제거했습니다 ([dbb4a9e](https://github.com/zely-js/sendary/commit/dbb4a9eb90e58a9fc8adf5e20f846aac1dfab313))

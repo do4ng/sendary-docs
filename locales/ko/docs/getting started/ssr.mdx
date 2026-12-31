@@ -1,0 +1,210 @@
+Sendary는 기본적으로 페이지를 정적으로 사전 렌더링(SSG)하며, 같은 프로젝트에서 **SSR**도 지원합니다. `getServerSideProps` 또는 `export const dynamic = true`를 내보내는 페이지는 요청마다 자동으로 동적 렌더링됩니다.
+
+<Box type="info">
+  실행 가능한 SSR 플레이그라운드는 저장소의
+  [`playgrounds/server`](https://github.com/zely-js/sendary/tree/v2-dev/playgrounds/server)에서
+  확인할 수 있습니다. 저수준 핸들러, 어댑터 및 컨텍스트 레퍼런스는 [Server & SSR
+  API](/ko/docs/server)를 참고하세요.
+</Box>
+
+## SSR vs. SSG
+
+Sendary는 컴파일 시점에 각 페이지의 export를 정적으로 분석하여 모든 라우트에 렌더링 모드(SSG, SPA, SSR)를 할당합니다:
+
+| 페이지 export                                                                                              | 렌더링 모드   | 빌드 결과물                                                                    |
+| ---------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------ |
+| `getServerSideProps`                                                                                       | **SSR**       | `dist/server/entry.mjs`로 번들링                                               |
+| `export const dynamic = true`                                                                              | **SSR**       | `dist/server/entry.mjs`로 번들링                                               |
+| `export const renderMode = "spa"`                                                                          | **SPA**       | `dist/_spa/*.html` 정적 HTML 셸 ([정적 SPA 모드](/ko/docs/spa))                |
+| `getStaticProps` / `getStaticParams`                                                                       | **SSG**       | 사전 렌더링된 `.html` + `dist/data/*.json`                                     |
+| 없음 (일반 React 컴포넌트)                                                                                 | **SSG**       | 사전 렌더링된 `.html`                                                          |
+| 충돌하는 export (예: `renderMode = "spa"`와 데이터 로더, 또는 `getServerSideProps`와 `getStaticProps`/`getStaticParams`) | **컴파일 에러** | 컴파일 시점 거부                                                               |
+
+Vite 빌드 시:
+
+- Sendary는 SSR 라우트의 정적 HTML과 JSON 데이터 생성을 건너뜁니다(루트 라우트가 SSR이면 충돌하는 정적 index HTML도 제거합니다).
+- 모든 서버 전용 export(`getStaticProps`, `getStaticParams`, `getServerSideProps`, `dynamic`)는 클라이언트 청크 번들링 전에 제거되므로 DB 클라이언트, 시크릿, Node 내장 모듈 등이 브라우저로 전송되지 않습니다.
+- 프로젝트에 **SSR 라우트가 없으면** Sendary는 **서버 파일을 전혀 생성하지 않으며** 순수 SSG 빌드는 100% 정적으로 유지됩니다.
+
+<Box type="info">
+  개발 모드(Vite dev)에서는 SSG와 SSR 페이지 모두 클라이언트에서 렌더링되며 데이터 로더만 서버에서 실행되어 JSON을 반환합니다. 전체 서버 사이드 HTML 렌더링은 프로덕션 빌드에서 동작합니다.
+</Box>
+
+## SSR 페이지
+
+요청마다 렌더링할 페이지 파일에서 `getServerSideProps`를 내보내세요. props를 직접 반환하거나, 404 응답을 위한 `notFound()`, HTTP 리다이렉트를 위한 `redirect()`를 반환할 수 있습니다:
+
+```tsx [title="pages/users/[id].tsx"]
+import {
+  defineServerSideProps,
+  notFound,
+  redirect,
+  type InferServerSideProps,
+} from "sendary";
+
+export const getServerSideProps = defineServerSideProps<
+  { id: string; tab: string; renderedAt: string },
+  { id: string }
+>(async ({ params, query }) => {
+  if (params.id === "missing") return notFound();
+  if (params.id === "legacy") return redirect("/users/alice", 302);
+
+  return {
+    id: params.id,
+    tab: query.get("tab") ?? "overview",
+    renderedAt: new Date().toISOString(),
+  };
+});
+
+export default function UserPage({
+  props,
+}: {
+  props: InferServerSideProps<typeof getServerSideProps>;
+}) {
+  return (
+    <main>
+      <h1>User: {props.id}</h1>
+      <p>Active tab: {props.tab}</p>
+      <p>Rendered on demand at: {props.renderedAt}</p>
+    </main>
+  );
+}
+```
+
+데이터 로더 없이 요청 시점 렌더링만 필요하다면(예: 최신 타임스탬프 표시) `dynamic = true`를 내보내세요:
+
+```tsx [title="pages/live.tsx"]
+export const dynamic = true;
+
+export default function LivePage() {
+  return <p>Rendered at {new Date().toISOString()}</p>;
+}
+```
+
+## 서버 어댑터
+
+`sendary({ adapter, serverOutDir })` 옵션으로 자동 생성되는 엔트리포인트와 출력 디렉토리를 설정합니다:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      adapter: "node", // "node" | "cloudflare" | "vercel" | "netlify" | "none" | custom
+      serverOutDir: "dist/server", // 기본값: "<outDir>/server"
+    }),
+  ],
+});
+```
+
+기본적으로 Vite 빌드는 `<outDir>/server`에 `entry.mjs`, 어댑터 엔트리포인트(`server.mjs`), `manifest.json`을 생성합니다. `serverOutDir`을 `"server"`처럼 별도 경로로 지정하면 `"cloudflare"`, `"netlify"`, `"vercel"` 같은 정적 우선 호스트에서 서버 번들이 정적 공개 디렉토리에 함께 업로드되는 것을 방지할 수 있습니다.
+
+| 어댑터 값                | `serverOutDir` 생성 파일 | 설명                                                                   |
+| ------------------------ | ------------------------ | ---------------------------------------------------------------------- |
+| `"node"` *(기본값)*      | `server.mjs`             | `PORT`(기본 3000) 및 `HOST`를 읽는 Node HTTP 서버                      |
+| `"cloudflare"`           | `worker.mjs`             | Cloudflare Workers / Pages fetch 엔트리포인트 (`env.ASSETS` 폴백 포함) |
+| `"vercel"`               | `vercel.mjs`             | Vercel Edge / Serverless 엔트리포인트                                  |
+| `"netlify"`              | `netlify.mjs`            | `config`(`preferStatic: true`)가 포함된 Netlify Functions v2 엔트리    |
+| `"none"`                 | *(없음)*                 | `entry.mjs`와 `manifest.json`만 생성                                   |
+| `{ filename, generate }` | `<filename>`             | 커스텀 ESM 엔트리포인트 생성기                                         |
+
+### 커스텀 어댑터
+
+```ts [title="vite.config.ts"]
+sendary({
+  adapter: {
+    filename: "bun.mjs",
+    generate: ({ entryImport }) => `
+import { handler } from ${JSON.stringify(entryImport)};
+
+export default {
+  port: Number(process.env.PORT || 3000),
+  fetch: handler,
+};
+`,
+  },
+});
+```
+
+## 클라이언트 내비게이션
+
+프로덕션에서 `<Link>` 또는 `router.push()`로 이동할 때:
+
+- **초기 페이지 로드**: 하이드레이션 시 인라인 `<script id="__SENDARY_DATA__">`를 한 번 소비하므로 추가 네트워크 요청이 발생하지 않습니다.
+- **SSG 라우트 이동**: `data/<id>.json`에서 정적 JSON을 가져와 `router.data`에 캐싱합니다.
+- **SPA 라우트 이동**: `/_sendary/data` 요청을 건너뛰고 클라이언트에서 즉시 렌더링합니다 ([정적 SPA 모드](/ko/docs/spa)).
+- **SSR 라우트 이동**: 기본적으로 `Cache-Control: no-store`로 `/_sendary/data?path=<encodedPathAndQuery>`에서 최신 JSON을 가져옵니다. 서버 `redirect()` 응답은 자동으로 따라갑니다.
+
+## 클라이언트 사이드 SSR 캐시
+
+SSR 페이지는 동적이거나 사용자별 데이터를 포함하는 경우가 많으므로 클라이언트 캐싱은 **기본적으로 비활성화**되어 있습니다. `ssrCache` 옵션을 통해 활성화할 수 있습니다:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      ssrCache: true, // 또는 옵션 객체 전달
+    }),
+  ],
+});
+```
+
+세부 옵션 객체 예시:
+
+```ts [title="vite.config.ts"]
+sendary({
+  ssrCache: {
+    ttl: 30_000, // 캐시 수명 (ms, 기본값 30000, Infinity 지원)
+    maxEntries: 50, // LRU 최대 항목 수 (기본값 50)
+    staleWhileRevalidate: true, // 만료된 데이터를 즉시 표시하고 백그라운드에서 갱신
+    prefetch: true, // <Link prefetch> 및 router.prefetch()가 SSR 캐시를 채우도록 허용
+  },
+});
+```
+
+| 옵션                   | 타입      | 기본값   | 설명                                                                     |
+| ---------------------- | --------- | -------- | ------------------------------------------------------------------------ |
+| `enabled`              | `boolean` | `true`   | 클라이언트 SSR 캐싱 활성화 여부                                          |
+| `ttl`                  | `number`  | `30000`  | 캐시 항목 만료 시간(ms, `Infinity`면 만료 안 함)                         |
+| `maxEntries`           | `number`  | `50`     | 메모리에 유지할 최대 SSR 캐시 항목 수 (LRU 축출)                         |
+| `staleWhileRevalidate` | `boolean` | `false`  | 만료된 캐시 항목을 즉시 제공하고 백그라운드에서 새로고침                 |
+| `prefetch`             | `boolean` | `false`  | `router.prefetch()` 및 `<Link prefetch>`가 SSR 데이터를 캐시하도록 허용 |
+
+### 캐시 동작
+
+- **클라이언트 전용**: 현재 브라우저 탭 메모리(`router.ssrCache`)에만 저장되며 전체 새로고침이나 개발 HMR 업데이트 시 초기화됩니다.
+- **경로 + 쿼리 문자열 키**: `/users/1?tab=overview`와 `/users/1?tab=posts`는 별도로 캐싱됩니다.
+- **하이드레이션 시딩**: 초기 `__SENDARY_DATA__` 페이로드도 SSR 캐시에 저장됩니다.
+- **2xx 응답만 캐싱**: `redirect()`, `notFound()`(404), 5xx 응답은 캐싱되지 않습니다.
+
+### 런타임 캐시 제어
+
+`sendary/router`의 `useRouter()` 또는 `router`를 사용해 캐시를 무효화하거나 우회할 수 있습니다:
+
+```tsx
+import { useRouter } from "sendary/router";
+
+function ProfileActions() {
+  const { push, invalidateCache } = useRouter();
+
+  async function handleSave() {
+    await fetch("/api/profile", { method: "POST" });
+
+    invalidateCache("/users/1");
+    await push("/users/1", { bypassCache: true });
+  }
+
+  return <button onClick={handleSave}>Save</button>;
+}
+```
+
+`router.configureSSRCache()`, `router.invalidateCache()`, `router.clearCache()`에 대한 자세한 내용은 [`sendary/router` API](/ko/docs/sendary-router#ssr-cache-control)를 참고하세요.

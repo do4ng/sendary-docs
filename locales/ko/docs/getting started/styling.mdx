@@ -1,0 +1,49 @@
+Sendary는 Vite 위에 구축되어 있으므로 스타일 파일을 직접 import하거나 `index.html`에 등록해 스타일을 적용할 수 있습니다.
+
+```ts
+import "../styles.scss";
+```
+
+<Box type="warning">
+  `scss`처럼 별도 컴파일이 필요한 파일은 `sass` 또는 `sass-embedded` 같은 추가 패키지를 설치해야 합니다.
+</Box>
+
+## 서버에서의 스타일시트
+
+Sendary는 각 페이지를 두 번 컴파일합니다: 한 번은 브라우저용, 한 번은 정적 HTML을 렌더링하는 Node용입니다. Node는 스타일시트를 실행할 수 없으므로 서버 빌드에서 모든 스타일 import가 제거되어야 합니다.
+
+기본적으로 컴파일러는 다음 확장자를 스타일 에셋으로 인식합니다:
+
+| 확장자  | 에셋으로 인식 |
+| ------- | ------------- |
+| `.css`  | 예            |
+| `.scss` | 예            |
+| `.sass` | 예            |
+| `.less` | 예            |
+
+해당 확장자와 일치하는 import는 서버 빌드에서 빈 모듈로 대체되며 브라우저 빌드에서는 Vite가 정상적으로 처리합니다.
+
+## 커스텀 스타일 확장자
+
+다른 확장자를 가진 스타일시트를 import하면 서버 컴파일러가 일반 JavaScript로 간주해 빌드가 실패할 수 있습니다.
+
+```ts
+// pages/index.tsx
+import "../styles/global.customcss";
+```
+
+`compileOptions.assetsExtensions`에 커스텀 확장자를 등록하세요:
+
+```ts
+export default defineConfig({
+  plugins: [
+    sendary({
+      compileOptions: {
+        assetsExtensions: [".customcss"],
+      },
+    }),
+  ],
+});
+```
+
+`assetsExtensions`는 기존 기본 목록에 추가되는 방식이므로 `.css`, `.scss`, `.sass`, `.less`는 그대로 유지됩니다. 이 옵션은 페이지뿐 아니라 `_layout`, `_error` 등 모든 컴파일 파일에 적용됩니다.

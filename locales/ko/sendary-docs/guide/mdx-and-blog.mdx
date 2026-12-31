@@ -1,0 +1,98 @@
+`@sendary/docs`는 정적 생성 시 서버에서 `@mdx-js/mdx`, `remark-gfm`, `rehype-pretty-code`(Shiki)로 Markdown/MDX를 컴파일합니다. 브라우저에서는 컴파일된 함수 본문만 직접 실행하므로 `@mdx-js/mdx`나 `acorn-jsx`를 클라이언트에 번들링하지 않습니다.
+
+## 파일 탐색 순서
+
+각 섹션 포스트의 원본 파일을 다음 순서로 탐색합니다:
+
+1. `<root>/<directory>/<category>/<slug>.mdx`
+2. `<root>/<directory>/<category>/<slug>.md`
+3. `<root>/<directory>/<slug>.mdx`
+4. `<root>/<directory>/<slug>.md`
+
+i18n 활성화 시에는 `locales/<locale>/<directory>/...` 경로를 먼저 찾고, 없으면 `fallbackToDefault: true`일 때 기본 로케일 문서로 폴백합니다.
+
+## 내장 MDX 컴포넌트
+
+모든 `.mdx` 파일에서 별도 import 없이 사용할 수 있습니다:
+
+### `<Box>`
+
+`info`, `warning`, `error`, `tip` 변형을 지원하는 콜아웃 박스입니다:
+
+<Box type="info" title="참고">
+  Sendary 기반의 제로 설정 문서 프레임워크입니다.
+</Box>
+
+<Box type="tip">
+  `title` prop을 생략하면 대문자 변형 이름이 기본 제목으로 표시됩니다.
+</Box>
+
+### `<Badge>`
+
+상태 배지: <Badge type="info">Info</Badge> <Badge type="tip">New</Badge> <Badge type="warning">Beta</Badge> <Badge type="error">Deprecated</Badge>
+
+### `<Tabs>` 및 `<TabItem>`
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/docs
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/docs
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/docs
+    ```
+  </TabItem>
+</Tabs>
+
+## 구문 강조 및 커스텀 MDX
+
+`mdx.codeTheme`, `mdx.remarkPlugins`, `mdx.rehypePlugins`, `mdx.components`로 Shiki 테마와 커스텀 React 컴포넌트를 등록할 수 있습니다:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  mdx: {
+    codeTheme: {
+      dark: "github-dark",
+      light: "github-light",
+    },
+    components: "./mdx/components.tsx",
+  },
+});
+```
+
+## 블로그 지원
+
+블로그 라우트(`/blog`, `/blog/[slug]`)는 **기본적으로 비활성화**되어 있습니다. `blog: true` 또는 옵션 객체를 전달해 로컬 `<root>/blog` 디렉토리의 `.md`/`.mdx` 파일을 불러오거나, `blog.provider`를 제공해 Supabase 등 외부 CMS와 연결할 수 있습니다.
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
+
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    title: "블로그",
+    description: "릴리스 노트 및 업데이트 소식.",
+    defaultAuthor: { name: "do4ng", role: "Maintainer" },
+    provider: {
+      listPosts: fetchBlogPosts,
+      getPost: fetchBlogPostDetail,
+    },
+  },
+});
+```
+
+<Box type="tip">
+  이 문서 사이트(`sendary.vercel.app`)도 문서는 Git으로 관리하고 블로그 글은 커스텀 Supabase `provider`로 불러오고 있습니다.
+</Box>

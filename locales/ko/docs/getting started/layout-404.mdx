@@ -1,0 +1,48 @@
+## 레이아웃 컴포넌트
+
+`_layout.{tsx|jsx}` 파일은 해당 디렉토리와 모든 하위 디렉토리 페이지의 공통 레이아웃을 정의합니다.  
+내비게이션 바, 사이드바, 푸터, 전역 스타일 등을 페이지마다 중복 작성하지 않고 공유할 수 있습니다.
+
+```tsx [title="/pages/_layout.tsx"]
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <div>{children}</div>;
+}
+```
+
+코어 라우터가 현재 렌더링되는 페이지(또는 내부 레이아웃)를 `children` prop으로 자동 전달합니다.
+
+### 중첩 레이아웃
+
+하위 디렉토리나 라우트 그룹에 `_layout` 파일을 추가로 배치할 수 있습니다. Sendary는 바깥쪽에서 안쪽 순서로 레이아웃을 조합합니다:
+
+```text
+pages/
+  _layout.tsx              # 모든 페이지 감싸기
+  docs/
+    _layout.tsx            # 루트 레이아웃 안에서 /docs/* 감싸기
+    [...slug].tsx
+  (marketing)/
+    _layout.tsx            # URL에 추가하지 않고 /pricing 감싸기
+    pricing.tsx
+```
+
+같은 섹션의 형제 페이지 간에 이동할 때(예: `/docs/a` → `/docs/b`), 바깥쪽 레이아웃은 다시 마운트되지 않고 상태를 유지합니다.
+
+## 에러 페이지
+
+최상위 `_error.{tsx|jsx}` 파일은 커스텀 404 / 에러 페이지를 구현하는 데 사용됩니다.  
+요청한 라우트가 존재하지 않거나 처리되지 않은 에러가 발생했을 때 표시됩니다.
+
+```tsx [title="/pages/_error.tsx"]
+export default function Error({ status = 404, message = "Page Not Found" }) {
+  return (
+    <div>
+      <h1>{status}</h1>
+      <p>{message}</p>
+    </div>
+  );
+}
+```
+
+클라이언트 사이드 에러가 발생하면 컴포넌트는 `{ status, message, detail }` props를 받습니다.  
+Sendary는 빌드 시 `404.html`을 생성하기 위해 에러 컴포넌트를 한 번 정적으로 렌더링하며, 이때는 에러 props가 전달되지 않으므로 적절한 기본값을 지정하는 것이 좋습니다.

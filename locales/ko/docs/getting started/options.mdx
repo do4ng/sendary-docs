@@ -1,0 +1,145 @@
+Vite 설정의 `sendary()` 플러그인에 옵션 객체를 전달해 페이지 탐색, SEO 출력, SSR 어댑터, 컴파일러 동작, 빌드 라이프사이클 훅을 설정할 수 있습니다.
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      pagesDir: "pages",
+      trailingSlash: "preserve",
+      adapter: "node",
+    }),
+  ],
+});
+```
+
+## 플러그인 옵션
+
+| 옵션             | 타입                                | 기본값                    | 설명                                                                                          |
+| ---------------- | ----------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
+| `pagesDir`       | `string \| string[]`                | `"pages"`                 | 페이지 파일이 위치한 디렉토리 (배열로 전달 시 뒤쪽 디렉토리가 우선)                           |
+| `html`           | `string \| (() => string)`          | —                         | `<cwd>/index.html`이 없을 때 사용할 커스텀 HTML 템플릿 (`%head%`, `%body%` 지원)             |
+| `extensions`     | `string[]`                          | `[".tsx", ".jsx", ".ts", ".js"]` | 페이지로 취급할 파일 확장자                                                            |
+| `ignore`         | `Array<string \| RegExp>`           | `[]`                      | `pagesDir` 내부에서 추가로 무시할 패턴                                                        |
+| `site`           | `string`                            | —                         | 사이트 canonical origin (예: `https://example.com`), sitemap/robots에 사용                    |
+| `trailingSlash`  | `"always" \| "never" \| "preserve"` | `"preserve"`              | 트레일링 슬래시 및 HTML 출력 파일명 정책                                                      |
+| `sitemap`        | `boolean \| SitemapOptions`         | true *(`site` 설정 시)*   | 프로덕션 빌드 시 `sitemap.xml` 생성 ([사이트맵](/ko/docs/sitemap))                           |
+| `robots`         | `boolean \| RobotsOptions`          | false                     | 프로덕션 빌드 시 `robots.txt` 생성 ([사이트맵](/ko/docs/sitemap))                            |
+| `adapter`        | `ServerAdapterOption`               | `"node"`                  | SSR 서버 엔트리포인트용 런타임 어댑터 ([SSR](/ko/docs/ssr))                                   |
+| `serverOutDir`   | `string`                            | `"<outDir>/server"`       | SSR 서버 파일 출력 디렉토리 (Netlify/Cloudflare/Vercel에서는 `"server"` 권장)                 |
+| `serverHeaders`  | `Record<string, string>`            | —                         | 생성된 SSR/API 응답에 적용할 기본 HTTP 헤더                                                   |
+| `vercel`         | `VercelAdapterOptions`              | `{}`                      | Vercel 어댑터 추가 옵션 (`entry`, `checkRewrites`)                                            |
+| `netlify`        | `NetlifyAdapterOptions`             | `{}`                      | Netlify 어댑터 추가 옵션 (`entry`, `checkRedirects`)                                          |
+| `cloudflare`     | `CloudflareBuildAdapterOptions`     | `{}`                      | Cloudflare 어댑터 추가 옵션 (`checkRedirects`)                                                |
+| `preload`        | `false \| "idle"`                   | `false`                   | 하이드레이션 후 `requestIdleCallback`으로 모든 페이지 청크 미리 로드                          |
+| `ssrCache`       | `boolean \| SSRCacheOptions`        | `false`                   | SSR 페이지 클라이언트 메모리 캐시 및 내비게이션 모드 ([SSR 캐시](/ko/docs/ssr#client-side-ssr-cache)) |
+| `i18n`           | `SendaryI18nConfig`                 | —                         | 내장 다국어 라우팅 및 `hreflang` 설정 ([다국어](/ko/docs/i18n))                               |
+| `compileOptions` | `CompileOptions`                    | `{}`                      | 페이지 컴파일러로 전달되는 저수준 옵션                                                        |
+
+```ts [title="vite.config.ts"]
+sendary({
+  pagesDir: "src/pages",
+  extensions: [".tsx", ".jsx", ".ts", ".js"],
+  ignore: ["draft.tsx", /^internal\//],
+  site: "https://example.com",
+  trailingSlash: "always",
+  sitemap: {
+    changefreq: "weekly",
+    priority: 0.8,
+    exclude: ["/404", /^\/internal\//],
+  },
+  robots: {
+    allow: ["/"],
+    disallow: ["/internal/"],
+  },
+  adapter: "vercel",
+  serverOutDir: "dist/server",
+  serverHeaders: {
+    "Cache-Control": "private, no-store",
+    Vary: "Cookie",
+  },
+  vercel: {
+    entry: true,
+    checkRewrites: true,
+  },
+  netlify: {
+    entry: true,
+    checkRedirects: true,
+  },
+  cloudflare: {
+    checkRedirects: true,
+  },
+  preload: "idle",
+  ssrCache: {
+    ttl: 30_000,
+    maxEntries: 50,
+    staleWhileRevalidate: true,
+    prefetch: false,
+    clientNavigation: "fetch", // "fetch" | "skip" | "background"
+  },
+});
+```
+
+## 컴파일러 옵션
+
+`compileOptions`로 Sendary의 이중 타깃 [esbuild](https://www.npmjs.com/package/esbuild) 페이지 컴파일러를 설정합니다:
+
+| 옵션                  | 타입                                                     | 기본값                          | 설명                                                                                      |
+| --------------------- | -------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `outdir`              | `string`                                                 | `".sendary"`                    | 컴파일된 중간 모듈 출력 디렉토리                                                          |
+| `assetsExtensions`    | `string[]`                                               | `[]`                            | 서버 빌드에서 무시할 추가 스타일/에셋 확장자 ([스타일링](/ko/docs/styling))               |
+| `sourcemap`           | `boolean`                                                | dev: true, build: false         | 컴파일 시 인라인 소스맵 생성 여부                                                         |
+| `buildConcurrency`    | `number`                                                 | —                               | static props 및 HTML 생성 최대 동시성                                                     |
+| `ignoreSideEffects`   | `boolean`                                                | false                           | `preserveSideEffects` 외 외부 모듈을 side-effect free로 처리                              |
+| `preserveSideEffects` | `string[]`                                               | `[]`                            | `ignoreSideEffects` 활성화 시 side effect를 유지할 모듈                                   |
+| `aliases`             | `Array<{ find: string \| RegExp; replacement: string }>` | `[]`                            | Vite `resolve.alias`와 병합할 추가 경로 별칭                                              |
+| `pagesDir`            | `string \| string[]`                                     | `"pages"`                       | 컴파일러용 `pagesDir` 직접 재정의                                                         |
+| `extensions`          | `string[]`                                               | `[".tsx", ".jsx", ".ts", ".js"]`| 컴파일러용 페이지 확장자 재정의                                                           |
+| `ignore`              | `Array<string \| RegExp>`                                | `[]`                            | 추가 무시 패턴                                                                            |
+| `external`            | `string[]`                                               | `[]`                            | 페이지/API esbuild 번들에서 external로 표시할 추가 모듈                                   |
+| `esbuildPlugins`      | `import("esbuild").Plugin[]`                             | `[]`                            | 페이지/API 빌드에 추가할 esbuild 플러그인                                                 |
+
+## 빌드 훅
+
+Vite 빌드 중 출력 결과를 검사하거나 변환할 수 있는 3개의 비동기 훅을 제공합니다:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      onRoutesResolved(routes) {
+        console.log("Resolved routes:", routes.length);
+      },
+      onPageRendered({ route, html }) {
+        return html;
+      },
+      onBuildEnd({ outDir, routes, ssrRoutes }) {
+        console.log(
+          `Built ${routes.length} static routes and ${ssrRoutes?.length ?? 0} SSR routes into ${outDir}`,
+        );
+      },
+    }),
+  ],
+});
+```
+
+### onRoutesResolved
+
+모든 정적 라우트가 결정된 후 HTML 렌더링 시작 전에 호출됩니다.
+
+### onPageRendered
+
+각 정적 HTML 페이지가 렌더링된 후 호출됩니다. 문자열을 반환하면 디스크에 기록될 최종 HTML을 교체할 수 있습니다.
+
+### onBuildEnd
+
+정적 HTML, 데이터 파일, SEO 파일, 선택적 SSR 서버 번들이 모두 작성된 후 한 번 호출됩니다.

@@ -1,0 +1,14 @@
+<Box>
+  자세한 내용은 [정적 SPA 모드](/ko/docs/spa), [배포](/ko/docs/deploy), [Server & SSR API](/ko/docs/server)를 참고하세요.
+</Box>
+
+## 새로운 기능
+
+- `/_spa/*.html` 셸 출력 및 rewrite 검증을 포함한 정적 SPA 모드(`export const renderMode = 'spa'`)를 추가했습니다 ([be12bea](https://github.com/zely-js/sendary/commit/be12bea741400183db3016d989e7dbe12de2f8b0))
+- `createCloudflareAdapter`에 `env.ASSETS` 정적 폴백을 추가했습니다 ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+- Netlify Functions v2 `config`(`preferStatic: true`) 출력 및 `netlify.entry` / `_redirects` 헬퍼를 추가했습니다 ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+
+## 버그 수정
+
+- `sendary/server`에서 최상위 `node:fs`, `node:path`, `react-dom/client` import를 제거했습니다 ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))
+- Cloudflare 서버 엔트리를 `platform: 'neutral'`로 빌드하고 `serverOutDir`이 `outDir` 내부일 때 경고합니다 ([7570c38](https://github.com/zely-js/sendary/commit/7570c38500d1c84e4078bf7b133f673ce0931687))

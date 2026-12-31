@@ -1,0 +1,18 @@
+<Box>
+  See [Internationalization](/docs/i18n), [@sendary/docs](/sendary-docs/getting-started),
+  and the [release announcement](/blog/introducing-sendary-i18n) for details.
+</Box>
+
+## New Features
+
+- Add `@sendary/i18n` package with `sendaryI18n()` Vite plugin, React hooks (`useLocale`, `useI18n`, `useTranslations`), `<LocaleLink>`, `<LocaleSwitcher>`, `<I18nHtmlSync>`, and pure `@sendary/i18n/shared` helpers ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+- Add built-in i18n route expansion, `locale` context for `getStaticProps`/`getStaticParams`/`getServerSideProps`, `<html lang>`/`dir` rewriting, and `hreflang` HTML and sitemap alternates in `sendary` ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+- Integrate `@sendary/i18n` into `@sendary/docs` with localized config/sections, default-locale Markdown fallback, per-locale BM25 search indexes, and header/mobile `<LocaleSelector />` ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+
+## Bug Fixes
+
+- Re-normalize stripped search tokens to NFC in `@sendary/docs` so Korean (Hangul) search and highlighting work accurately ([3e1d9cb](https://github.com/zely-js/sendary/commit/3e1d9cbda10c9afc8a37a82f202d01faf44c93ac))
+
+## Changed
+
+- Remove top navigation bar shadow in `@sendary/docs` ([1e65300](https://github.com/zely-js/sendary/commit/1e653009a98a837af438132f85aec0bb20d4b6b5))

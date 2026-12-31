@@ -1,0 +1,97 @@
+`<Island />`은 서버에서 렌더링된 서브트리를 실제로 인터랙티브해져야 하는 시점까지 정적 HTML 상태로 유지합니다.
+
+대부분의 콘텐츠가 정적이지만 댓글, 차트, 검색, 테마 컨트롤처럼 일부 영역에만 클라이언트 React가 필요한 페이지에 유용합니다.
+
+```tsx
+import { Island } from "sendary/Island";
+import Comments from "../components/Comments";
+
+export default function PostPage() {
+  return (
+    <article>
+      <h1>정적 아티클 콘텐츠</h1>
+      <p>이 콘텐츠는 댓글 UI를 기다리지 않고 즉시 표시됩니다.</p>
+
+      <Island hydrate="visible">
+        <Comments />
+      </Island>
+    </article>
+  );
+}
+```
+
+프로덕션 빌드 시 Sendary는 아일랜드 자식을 페이지의 나머지 부분과 함께 HTML로 렌더링합니다. 앱 루트는 아일랜드 자식을 즉시 하이드레이션하지 않고, 지정된 시점에 해당 경계용 별도 React 루트를 생성해 하이드레이션합니다.
+
+> `<Island />`는 최종 HTML에 스타일이 없는 `div` 경계 요소를 하나 출력합니다. SSR 마크업을 보존하고 해당 서브트리만 하이드레이션하기 위해 필요합니다.
+
+## 일반 컴포넌트와의 차이
+
+일반 React 컴포넌트는 앱 루트에 속하며 초기 페이지 하이드레이션 시 함께 순회됩니다.
+
+```text
+빌드:       Page → HTML
+초기 로드:  앱 루트 → 모든 일반 컴포넌트 하이드레이션
+```
+
+아일랜드 역시 빌드 시 HTML을 출력하므로 즉시 표시되고 검색에도 잡히지만, React 작업은 지정된 트리거까지 지연됩니다.
+
+```text
+빌드:       Page + Island → HTML
+초기 로드:  앱 루트 → Island 자식 건너뛰기
+이후:       Island 경계 → 자식만 하이드레이션
+```
+
+페이지 전체를 하나의 아일랜드로 감싸지 마세요. 정적 콘텐츠를 경계 바깥에 둘 때 가장 큰 이점을 얻을 수 있습니다.
+
+## `hydrate`
+
+`hydrate` prop은 아일랜드가 인터랙티브해지는 시점을 결정합니다.
+
+### `visible` <Badge type="warning">기본값</Badge>
+
+아일랜드가 뷰포트 근처에 들어왔을 때 하이드레이션합니다(`IntersectionObserver` 사용).
+
+```tsx
+<Island hydrate="visible">
+  <Comments />
+</Island>
+```
+
+### `idle`
+
+브라우저가 유휴 상태일 때 하이드레이션합니다(`requestIdleCallback` 미지원 시 짧은 타이머 폴백).
+
+```tsx
+<Island hydrate="idle">
+  <FeedbackWidget />
+</Island>
+```
+
+### `load`
+
+앱 루트 하이드레이션이 끝난 직후 즉시 하이드레이션합니다.
+
+```tsx
+<Island hydrate="load">
+  <ThemeToggle />
+</Island>
+```
+
+## 전략 선택 가이드
+
+| UI                   | 권장 전략   | 이유                                             |
+| -------------------- | ----------- | ------------------------------------------------ |
+| 아티클 하단 댓글     | `visible`   | 끝까지 스크롤하지 않는 사용자의 React 작업 방지 |
+| 차트, 지도, 임베드   | `visible`   | 보통 무겁고 첫 화면 아래에 위치                  |
+| 분석 설정 패널       | `idle`      | 유용하지만 첫 상호작용에는 불필요                |
+| 헤더 테마 토글       | `load`      | 헤더를 사용할 수 있을 때 바로 반응해야 함        |
+| 긴 본문 텍스트       | 미사용      | 이미 정적 HTML이므로 경계 추가 이득 없음         |
+
+## 라이프사이클 및 SSR 주의사항
+
+- 프로덕션에서는 서버와 클라이언트가 동일한 초기 HTML을 출력해야 합니다. 렌더 중 `Date.now()`, `Math.random()` 등 비결정적 값을 사용하지 마세요.
+- `window`, `document`나 브라우저 SDK는 하이드레이션 이후 `useEffect` 안에서 초기화하세요.
+- 아일랜드는 번들링되는 JavaScript 크기를 줄이는 것이 아니라 **하이드레이션 CPU 작업 시점**을 지연시킵니다.
+- 현재 버전에서는 아일랜드 중첩을 피하세요.
+
+자세한 렌더링 모델과 제약 사항은 [아키텍처와 제약 사항](/ko/docs/islands-architecture)을 참고하세요.

@@ -1,0 +1,62 @@
+`<Link />` 컴포넌트는 전체 페이지 새로고침 없이 클라이언트 사이드 내비게이션을 수행합니다.
+
+```tsx
+import { Link } from "sendary/Link";
+
+export default function () {
+  return <Link href="/">홈으로 이동</Link>;
+}
+```
+
+<Box type="info">
+  번들 최적화를 위해 `sendary/Link`에서 직접 import하는 것을 권장합니다. 하위 호환성을 위해 `sendary/components`도 지원됩니다.
+</Box>
+
+외부 URL은 일반 링크로 렌더링되며 전체 페이지 이동으로 처리됩니다. 동일 오리진 링크만 클라이언트 라우터를 사용합니다. 가운데 클릭, 보조키(`Ctrl`/`Cmd`/`Shift`/`Alt`), `target="_blank"`, `download` 링크는 브라우저 기본 동작에 맡깁니다.
+
+## 외부 에셋 및 404 처리
+
+대상 경로가 등록된 Sendary 페이지가 아니라면 정적 파일(예: `/document.pdf`, `/images/logo.png`)일 수 있습니다. 클릭 시 먼저 `fetch`로 확인하여:
+
+- 리소스가 존재하면(404가 아니면) 일반 전체 페이지 이동을 수행합니다.
+- `404`가 반환되면 404 에러 페이지로 이동합니다.
+
+## Prefetch
+
+기본적으로 `<Link />`는 `"hover"` 전략을 사용해 마우스를 올리거나 포커스가 이동할 때 정적 데이터를 미리 가져옵니다. 동일한 URL의 동시 프리페치 요청은 자동 병합됩니다.
+
+| 값                 | 동작                                                               |
+| ------------------ | ------------------------------------------------------------------ |
+| `"hover"` / `true` | *(기본값)* 호버 또는 키보드 포커스 시 프리페치                     |
+| `"viewport"`       | 링크가 뷰포트에 들어올 때 프리페치 (`IntersectionObserver`)        |
+| `"eager"`          | 링크 마운트 시 즉시 프리페치                                       |
+| `false`            | 프리페치 비활성화                                                  |
+
+```tsx
+export default function () {
+  return (
+    <>
+      <Link href="/docs" prefetch="viewport">문서</Link>
+      <Link href="/about" prefetch={false}>소개</Link>
+    </>
+  );
+}
+```
+
+SSR 중 대상 페이지의 정적 데이터 프리로드 힌트를 추가하려면 `preload`를 사용하세요:
+
+```tsx
+<Link href="/post/1" preload>
+  Post 1
+</Link>
+```
+
+## 클릭 동작 순서
+
+1. `<Link />` 클릭
+2. 가운데 클릭, 보조키 클릭, `target="_blank"`, `download`, 해시 전용 링크는 무시
+3. `props.onClick` 실행 (`preventDefault()` 호출 시 이동 취소)
+4. 외부 URL이면 일반 전체 페이지 이동
+5. 비동기 핸들러나 데이터 로딩 전에 동기적으로 `e.preventDefault()` 호출
+6. 등록된 페이지가 아니면 fetch로 정적 에셋 여부 확인 (존재하면 이동, 404면 에러 페이지)
+7. 페이지 모듈과 정적 데이터를 로드한 뒤 URL 이동

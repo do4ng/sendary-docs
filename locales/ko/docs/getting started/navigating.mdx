@@ -1,0 +1,121 @@
+**sendary**가 제공하는 모듈을 사용하면 페이지 간에 훨씬 부드러운 내비게이션 경험을 제공할 수 있습니다.
+
+Sendary는 문서, 블로그, 랜딩 페이지를 위한 정적 사이트 생성기이므로 부드러운 화면 전환을 최우선으로 합니다.  
+내비게이션 중 Sendary는 일치하는 페이지 모듈을 로드하고 아직 캐싱되지 않은 경우 해당 **static props**를 다운로드합니다.
+
+## Link
+
+`Link` 컴포넌트는 전체 페이지 새로고침 없이 클라이언트 사이드 내비게이션을 수행합니다.
+
+> Link를 클릭하면 대상 페이지 모듈과 static props를 로드해 캐싱합니다. 대상이 페이지가 아닌 에셋이라면 fetch로 존재 여부를 확인하고 이동하며, 없으면 404 페이지를 표시합니다.
+
+```tsx
+import { Link } from "sendary/Link";
+
+export default function () {
+  return <Link href="/">홈으로 이동</Link>;
+}
+```
+
+<Box type="info">
+  번들 최적화를 위해 `sendary/Link`에서 직접 import할 수 있습니다. `sendary/components`에서의 import도 지원됩니다.
+</Box>
+
+### Prefetch
+
+기본적으로 `Link` 컴포넌트는 대상 페이지의 정적 데이터를 미리 다운로드합니다. 불필요한 네트워크 요청을 줄이고 싶다면 prefetch를 비활성화할 수 있습니다.
+
+```tsx
+export default function () {
+  return (
+    <Link href="/" prefetch={false}>
+      Prefetch: false
+    </Link>
+  );
+}
+```
+
+## Router
+
+`sendary/router`는 Sendary의 핵심 라우터입니다.
+
+```ts
+import {
+  useLocation,
+  useParams,
+  useRouter,
+  router,
+  usePathname,
+  useSearchQuery,
+  useHash,
+  useURL,
+} from "sendary/router";
+```
+
+정적 렌더링 중에는 Sendary가 SSR용 구현을 제공하므로 훅들이 일관되게 렌더링됩니다. 브라우저 내비게이션 동작은 브라우저에서만 실행됩니다.
+
+### `useLocation()` <Badge type="warning">React Only</Badge>
+
+현재 위치 정보를 반환합니다. React 컴포넌트 내부에서만 사용할 수 있습니다.
+
+```ts
+const location = useLocation(); // href
+const pathname = usePathname(); // pathname
+const query = useSearchQuery(); // searchQuery
+const hash = useHash(); // hash
+const url = useURL(); // URL 객체
+```
+
+---
+
+### `useParams()` <Badge type="warning">React Only</Badge>
+
+동적 라우트의 파라미터를 반환합니다. `useLocation()` 위에 구현되어 있습니다.
+
+```ts
+const params = useParams();
+```
+
+`_layout` 같은 특수 파일 내부에서도 사용할 수 있습니다.
+
+---
+
+### `useRouter()` <Badge type="warning">React Only</Badge>
+
+URL 내비게이션을 위한 라우터 유틸리티를 제공합니다.
+
+```ts
+const { location, push, replace } = useRouter();
+```
+
+---
+
+### `router`
+
+페이지 모듈과 static props를 관리하는 코어 라우터 인스턴스입니다.
+
+```ts
+await router.goto("/");
+// "/" 페이지의 모듈과 static props를 로드하고 캐싱합니다.
+```
+
+`useRouter`와 달리 `router.goto()`는 **URL을 바꾸거나 페이지를 렌더링하지 않습니다**. 모듈과 데이터를 미리 로드하고 캐싱만 하므로 프로그래밍 방식으로 이동할 때는 `push` 또는 `replace`와 함께 사용하세요:
+
+```tsx
+function NextPageButton({ href }: { href: string }) {
+  const { push } = useRouter();
+
+  return (
+    <button
+      onClick={async () => {
+        await router.goto(href);
+        push(href);
+      }}
+    >
+      다음 페이지
+    </button>
+  );
+}
+```
+
+`router.prefetch()`는 페이지 모듈은 로드하지 않고 static props만 미리 가져옵니다. 외부 URL은 클라이언트 라우터가 처리하지 않습니다.

@@ -1,0 +1,36 @@
+Sendary는 `vite build` 시 `sitemap.xml`과 `robots.txt`를 자동으로 생성할 수 있습니다.
+
+## 설정
+
+`sendary()`에서 `site` 옵션을 지정하면 `sitemap.xml`이 활성화됩니다. `robots: true`(또는 규칙 객체)를 추가하면 `robots.txt`도 함께 생성합니다:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      site: "https://example.com",
+      trailingSlash: "never",
+      sitemap: {
+        changefreq: "weekly",
+        priority: 0.8,
+        exclude: ["/draft", /^\/internal\//],
+      },
+      robots: {
+        allow: ["/"],
+        disallow: ["/admin"],
+      },
+    }),
+  ],
+});
+```
+
+`site`가 설정되면 `404`와 특수 레이아웃/에러 항목을 제외한 모든 정적 라우트를 포함해 Vite `outDir`(기본 `dist`)에 `sitemap.xml`을 생성합니다.
+
+Vite의 `base` 옵션(예: `base: "/blog/"`)을 설정한 경우 `sitemap.xml` URL과 `robots.txt`의 `Sitemap:` 지시문에 base 경로가 자동으로 포함됩니다.
+
+`site`는 유지하면서 사이트맵 생성만 끄려면 `sitemap: false`를 전달하세요.

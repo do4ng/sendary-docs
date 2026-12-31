@@ -1,0 +1,76 @@
+서버 사이드 데이터가 필요 없는 동적 클라이언트 렌더링 라우트(예: `pages/[project]/settings.tsx`)는 `renderMode = "spa"`를 내보내 SSR 서버리스 함수 대신 정적 HTML 셸을 생성할 수 있습니다.
+
+```tsx [title="pages/[project]/settings.tsx"]
+export const renderMode = "spa";
+
+export default function ProjectSettings() {
+  return <main>Client-rendered settings</main>;
+}
+```
+
+## 동작 방식
+
+페이지에서 `renderMode = "spa"`를 내보내면 Sendary는 프로덕션 빌드 시 이를 정적 SPA 셸로 처리합니다:
+
+- **정적 HTML 셸 출력**: 동적 SPA 라우트는 대괄호 세그먼트가 치환된 경로로 `dist/_spa/` 아래에 생성됩니다 (예: `pages/[project]/settings.tsx` → `dist/_spa/__project__/settings.html`).
+- **서버 번들링 없음**: `getStaticProps` / `getStaticParams`와 SSR 서버 번들링을 건너뜁니다. 프로젝트에 SSG와 SPA 라우트만 있다면 `dist/server/` 아래에 서버 파일이 전혀 생성되지 않습니다.
+- **깔끔한 클라이언트 마운트**: 페이지 CSS/JS 청크를 미리 로드하고 `createRoot`로 마운트하여 React 하이드레이션 불일치를 방지합니다.
+- **내비게이션 시 데이터 요청 없음**: `<Link>` 또는 `router.push()`로 이동할 때 `/_sendary/data` 요청을 건너뛰고 즉시 렌더링합니다.
+
+<Box type="info">
+  `renderMode = "spa"`는 `getStaticProps`, `getStaticParams`, `getServerSideProps`, `export const dynamic = true`와 함께 사용할 수 없습니다. 함께 사용하면 컴파일 에러가 발생합니다.
+</Box>
+
+## 정적 셸 경로
+
+동적 라우트 세그먼트는 `/_spa/` 아래에서 이중 밑줄(`__`) 경로로 변환됩니다:
+
+| 페이지 파일                      | 생성되는 셸                             |
+| -------------------------------- | --------------------------------------- |
+| `pages/[project]/settings.tsx`   | `dist/_spa/__project__/settings.html`   |
+| `pages/app/[...path].tsx`        | `dist/_spa/app/__path__.html`           |
+| `pages/dashboard/[[...tab]].tsx` | `dist/_spa/dashboard/__tab__.html`      |
+
+## Vercel Rewrite로 배포하기
+
+동적 SPA URL(예: `/acme/settings`)이 단일 정적 HTML 셸(`/_spa/__project__/settings.html`)에서 제공되므로 정적 호스트에 rewrite 규칙이 필요합니다.
+
+`adapter: "vercel"`을 사용하면 Sendary가 빌드 시 `vercel.json`에 필요한 정적 rewrite 규칙이 있는지 확인합니다:
+
+```json [title="vercel.json"]
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/:project/settings",
+      "destination": "/_spa/__project__/settings.html"
+    }
+  ]
+}
+```
+
+Catch-all 라우트(`pages/app/[...path].tsx`)는 Vercel의 와일드카드 파라미터 문법으로 매핑하세요:
+
+```json [title="vercel.json"]
+{
+  "rewrites": [
+    {
+      "source": "/app/:path*",
+      "destination": "/_spa/app/__path__.html"
+    }
+  ]
+}
+```
+
+## Netlify 및 Cloudflare Pages 배포 (`_redirects`)
+
+**Netlify**와 **Cloudflare Pages**에서는 `public/_redirects`에 rewrite 규칙을 작성해 직접 접속 및 새로고침 시 정적 셸이 HTTP 200으로 응답되도록 하세요:
+
+```txt [title="public/_redirects"]
+/:project/settings /_spa/__project__/settings.html 200
+/app/* /_spa/app/__path__.html 200
+/dashboard /_spa/dashboard/__tab__.html 200
+/dashboard/* /_spa/dashboard/__tab__.html 200
+```
+
+`adapter: "netlify"` 또는 `adapter: "cloudflare"`를 사용하면 Sendary가 빌드 시 `dist/_redirects`를 자동으로 검사하여 누락된 규칙을 경고합니다. `netlify: { checkRedirects: false }` 또는 `cloudflare: { checkRedirects: false }`로 끌 수 있습니다.
