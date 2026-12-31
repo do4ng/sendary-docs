@@ -1,0 +1,21 @@
+<Box>
+  See [@sendary/docs](/sendary-docs/getting-started), [Options](/docs/options),
+  and the [release announcement](/blog/introducing-sendary-docs) for details.
+</Box>
+
+## New Features
+
+- Add `@sendary/docs` VitePress-like documentation framework package with `sendary-docs` CLI, BM25 search, sitemap/llms generation, and optional blog ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- Support layered `pagesDir` arrays, zero-config virtual `index.html` with `html` option, and `compileOptions.external` / `compileOptions.esbuildPlugins` ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- Add section-root redirects (`/[category]`) and custom `section.label` support in `@sendary/docs` ([87ad52b](https://github.com/zely-js/sendary/commit/87ad52bd49c60cfec6a675aad96bb3e13cb25925))
+- Add a `--docs` starter template to `create-sendary` and use each section's icon in docs search results ([2471fab](https://github.com/zely-js/sendary/commit/2471fab71a046ee692c0742abe860c0cea7af243))
+
+## Bug Fixes
+
+- Recognize re-exported defaults (`export { Foo as default } from '...'`) in page export analysis and resolve `$sendary-router` in pre-enforce plugin ([3327335](https://github.com/zely-js/sendary/commit/3327335d826391f692f140ca9cf9aa23c520bd12))
+- Evaluate compiled MDX function bodies directly in `@sendary/docs` client runtime instead of bundling `@mdx-js/mdx` ([f6b6357](https://github.com/zely-js/sendary/commit/f6b635715294929be7d9a0391819e76d42abd0c1))
+
+## Changed
+
+- Migrate the `sendary-docs` CLI parser to `animaux` ([e2b1e3a](https://github.com/zely-js/sendary/commit/e2b1e3aa2642c555a5cd7ad24d8cd9aa68b16178))
+- Remove the redundant horizontal rule before `## Development` in the docs starter template ([dbb4a9e](https://github.com/zely-js/sendary/commit/dbb4a9eb90e58a9fc8adf5e20f846aac1dfab313))

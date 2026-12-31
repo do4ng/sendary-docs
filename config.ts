@@ -106,7 +106,7 @@ const config: Config[] = [
       {
         name: "v2",
         posts: [
-          { unreleased: "Unreleased" },
+          { "2-0-0-beta-7": "v2.0.0-beta.7" },
           { "2-0-0-beta-6": "v2.0.0-beta.6" },
         ],
       },
