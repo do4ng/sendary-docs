@@ -8,15 +8,11 @@
     "vite": "^7.0.6"
   },
   "dependencies": {
-    "@sendary/docs": "../sendary/packages/docs",
-    "@sendary/i18n": "../sendary/packages/i18n",
+    "@sendary/docs": "^0.2.0",
+    "@sendary/i18n": "^0.1.0",
     "@supabase/supabase-js": "2.120.1",
     "@vercel/analytics": "^2.0.1",
-    "sendary": "../sendary/packages/sendary"
-  },
-  "resolutions": {
-    "sendary": "../sendary/packages/sendary",
-    "@sendary/i18n": "../sendary/packages/i18n"
+    "sendary": "^2.0.0-beta.8"
   },
   "scripts": {
     "dev": "sendary-docs dev",

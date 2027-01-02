@@ -714,8 +714,10 @@
   resolved "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.68.3.tgz#dfe03887e5935588cde7a9c3c61928a23663ac4f"
   integrity sha512-ADb1Uz2MNM0sxVpAlMNdQG16Hw4sgW1aqVL7NeqBMpcZeiHb192d7W6shZdMQs33D+w9ihDYBBPsYqqc4MlD8w==
 
-"@sendary/docs@../sendary/packages/docs":
-  version "0.1.0"
+"@sendary/docs@^0.2.0":
+  version "0.2.0"
+  resolved "https://registry.yarnpkg.com/@sendary/docs/-/docs-0.2.0.tgz#f4073fc8026e82f6aebe3e6912aa968890d93038"
+  integrity sha512-aRnHdhFGTq3abmrjWUgYYK5zg6gwArsP7b0HY/S9G/Nsp4ARpcxnFFBZDC44JGoitZ+l0XFdZbMVQwQXNRpDIg==
   dependencies:
     "@mdx-js/mdx" "^3.0.0"
     "@sendary/i18n" "^0.1.0"
@@ -724,11 +726,13 @@
     rehype-pretty-code "^0.13.1"
     remark-gfm "^4.0.0"
     remixicon "^4.0.0"
-    sendary "^2.0.0-beta.7"
+    sendary "^2.0.0-beta.8"
     shiki "^1.2.2"
 
-"@sendary/i18n@../sendary/packages/i18n", "@sendary/i18n@^0.1.0":
+"@sendary/i18n@^0.1.0":
   version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@sendary/i18n/-/i18n-0.1.0.tgz#968e821458535d16ee0aa375aed94078341c3eda"
+  integrity sha512-RyQ2K9W2e2HyEcAgtO7LJHkevqQY4FDnnbQjn3F2Tc2E3UVy8l+U7lYafY+ma7mWFIouCwk/5e38qU60N6zMYw==
 
 "@shikijs/core@1.29.2":
   version "1.29.2"
@@ -2379,8 +2383,10 @@ semver@^6.3.1:
   resolved "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz#f50413fbe5a686c6379385b2e8789b61c124a3c7"
   integrity sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==
 
-sendary@../sendary/packages/sendary, sendary@^2.0.0-beta.7:
-  version "2.0.0-beta.7"
+sendary@^2.0.0-beta.8:
+  version "2.0.0-beta.8"
+  resolved "https://registry.yarnpkg.com/sendary/-/sendary-2.0.0-beta.8.tgz#118c81f3faa37b6d8a0a8215c2ba0813082495fb"
+  integrity sha512-drB9WsQa4hJXfmZ5SdSsegHqqtXTQew8B9j3K5jyU1bWmHnQ3HmIHe1eWWJ+70fXe0qV/6Ou221o4Q2L6w/8Hw==
   dependencies:
     esbuild "^0.25.8"
     oxc-parser "^0.79.1"
