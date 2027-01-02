@@ -1,5 +1,9 @@
 `@sendary/i18n` provides zero-dependency internationalization (i18n) routing, translation helpers, and React components for Sendary applications.
 
+<Box type="tip">
+  Looking for the full API reference, message dictionary setup, and `@sendary/docs` integration guide? Visit the [@sendary/i18n documentation](/sendary-i18n/getting-started).
+</Box>
+
 ## Installation
 
 Install `@sendary/i18n` alongside Sendary, Vite, and React:
@@ -99,7 +103,7 @@ export default function Home() {
 }
 ```
 
-## Using `locale` in `getStaticProps` & `getStaticParams`
+## Using locale in getStaticProps & getStaticParams
 
 Sendary automatically expands routes across your configured locales without recompiling page modules and passes `locale`, `defaultLocale`, and `locales` to data loaders:
 
@@ -113,7 +117,7 @@ export async function getStaticProps({ locale }: { locale?: string }) {
 }
 ```
 
-## Pure Helpers (`@sendary/i18n/shared`)
+## Pure Helpers (@sendary/i18n/shared)
 
 If you only need isomorphic URL or formatting helpers (without importing `$sendary-i18n-config` or Node built-ins), import from `@sendary/i18n/shared`:
 
@@ -127,7 +131,7 @@ import {
 } from "@sendary/i18n/shared";
 ```
 
-## Using i18n with `@sendary/docs`
+## Using i18n with @sendary/docs
 
 `@sendary/docs` integrates `@sendary/i18n` natively via the `i18n` option in `docs.config.ts`:
 

@@ -96,6 +96,26 @@ const config: Config[] = [
     ],
   },
   {
+    title: "sendary-i18n",
+    label: "@sendary/i18n",
+    icon: "translate-2",
+    target: "getting-started",
+    category: [
+      {
+        name: "Overview",
+        posts: [{ "getting-started": "Getting Started" }],
+      },
+      {
+        name: "Guide",
+        posts: [
+          { configuration: "Configuration & Routing" },
+          { "client-api": "Client Hooks & Components" },
+          { "docs-integration": "Using with @sendary/docs" },
+        ],
+      },
+    ],
+  },
+  {
     title: "changelog",
     target: "changelog",
 

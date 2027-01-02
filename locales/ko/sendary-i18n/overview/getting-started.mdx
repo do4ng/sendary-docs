@@ -1,0 +1,181 @@
+`@sendary/i18n`은 [Sendary](https://github.com/zely-js/sendary)를 위한 공식 무의존성 다국어(i18n) 플러그인입니다. Sendary 코어의 라우트 확장을 기반으로 동작하여 각 페이지 모듈을 **한 번만** 컴파일하고 모든 로케일로 라우트를 확장하며, SEO 메타데이터와 경량 React 유틸리티를 제공합니다.
+
+주요 기능:
+
+- **단일 컴파일 라우트 확장**: 로케일별 페이지 폴더를 복제할 필요 없이 빌드 시점에 라우트를 자동 확장합니다.
+- **무의존성 클라이언트 런타임**: 가상 모듈 `$sendary-i18n-config`를 기반으로 가볍게 동작합니다.
+- **JSON 및 인라인 번역 사전**: `<messagesDir>/<locale>.json` 파일 로드(개발 중 HMR 리로드 지원)와 인라인 `messages` 깊은 병합을 지원합니다.
+- **훅과 컴포넌트**: `useLocale`, `useTranslations`, `useI18n`, `LocaleLink`, `LocaleSwitcher`, `I18nHtmlSync`를 제공합니다.
+- **SEO 및 사이트맵 대체 링크**: `<html lang>` / `dir`, `<link rel="alternate" hreflang="..." />` 태그, `sitemap.xml`의 `xhtml:link`를 자동으로 생성합니다.
+- **순수 동형 헬퍼**: 가상 모듈이나 Node 내장 모듈 없이 `@sendary/i18n/shared`에서 URL·포맷팅 헬퍼를 사용할 수 있습니다.
+- **`@sendary/docs` 기본 통합**: 로케일별 BM25 검색 인덱스와 번역된 UI를 포함한 `i18n` 설정을 기본적으로 지원합니다.
+
+## 설치
+
+`sendary`(`>=2.0.0-beta.1`), `react`, `react-dom`, `vite`와 함께 `@sendary/i18n`을 설치하세요:
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/i18n
+    ```
+  </TabItem>
+</Tabs>
+
+## 최소 프로젝트 구조
+
+다국어 Sendary 프로젝트는 페이지를 한 벌만 유지하고 번역 문구는 `messages/`에 저장합니다:
+
+```text
+my-app/
+├── messages/
+│   ├── en.json
+│   └── ko.json
+├── pages/
+│   ├── _layout.tsx
+│   ├── index.tsx
+│   └── about.tsx
+├── env.d.ts
+└── vite.config.ts
+```
+
+### Vite 플러그인 등록
+
+`vite.config.ts`에서 `sendary()` **앞에** `sendaryI18n()`을 등록하세요. 플러그인은 `pre` 순서로 동작하며 Sendary용 라우팅 설정을 자동으로 연결합니다:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+import { sendaryI18n } from "@sendary/i18n";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendaryI18n({
+      defaultLocale: "en",
+      locales: ["en", "ko"],
+      prefixDefaultLocale: false,
+      labels: { en: "English", ko: "한국어" },
+      htmlLangs: { en: "en", ko: "ko" },
+      messagesDir: "messages",
+      site: "https://example.com",
+    }),
+    sendary(),
+  ],
+});
+```
+
+### 번역 사전 작성
+
+`messages/` 폴더에 로케일별 JSON 파일을 생성합니다:
+
+```json [title="messages/en.json"]
+{
+  "nav": {
+    "home": "Home",
+    "about": "About"
+  },
+  "home": {
+    "title": "Welcome, {name}!",
+    "description": "Fast static sites in every language."
+  }
+}
+```
+
+```json [title="messages/ko.json"]
+{
+  "nav": {
+    "home": "홈",
+    "about": "소개"
+  },
+  "home": {
+    "title": "환영합니다, {name}!",
+    "description": "모든 언어로 빠른 정적 사이트를 만드세요."
+  }
+}
+```
+
+### TypeScript 선언 추가
+
+`$sendary-i18n-config` 가상 모듈 타입을 활성화하려면 `env.d.ts`에 `@sendary/i18n/env.d.ts`를 추가하세요:
+
+```ts [title="env.d.ts"]
+/// <reference path="./.sendary/routes.d.ts" />
+import "sendary/env.d.ts";
+import "@sendary/i18n/env.d.ts";
+```
+
+## 첫 다국어 페이지 만들기
+
+레이아웃과 페이지에서 `@sendary/i18n/client`의 훅과 컴포넌트를 사용합니다:
+
+```tsx [title="pages/_layout.tsx"]
+import type { SendaryLayout } from "sendary";
+import {
+  I18nHtmlSync,
+  LocaleLink,
+  LocaleSwitcher,
+  useTranslations,
+} from "@sendary/i18n/client";
+
+const Layout: SendaryLayout = ({ children }) => {
+  const t = useTranslations("nav");
+
+  return (
+    <>
+      <I18nHtmlSync />
+      <header>
+        <nav>
+          <LocaleLink href="/">{t("home")}</LocaleLink>
+          <LocaleLink href="/about">{t("about")}</LocaleLink>
+        </nav>
+        <LocaleSwitcher />
+      </header>
+      <main>{children}</main>
+    </>
+  );
+};
+
+export default Layout;
+```
+
+```tsx [title="pages/index.tsx"]
+import { useTranslations } from "@sendary/i18n/client";
+
+export default function Home() {
+  const t = useTranslations("home");
+
+  return (
+    <section>
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <p>{t("description")}</p>
+    </section>
+  );
+}
+```
+
+## 생성되는 라우트와 빌드 결과
+
+`defaultLocale: "en"`, `locales: ["en", "ko"]`, `prefixDefaultLocale: false`(기본값) 설정 시 생성되는 라우트는 다음과 같습니다:
+
+| 원본 파일         | 기본 로케일 (`en`) | 보조 로케일 (`ko`) |
+| ----------------- | ------------------ | ------------------ |
+| `pages/index.tsx` | `/`                | `/ko`              |
+| `pages/about.tsx` | `/about`           | `/ko/about`        |
+
+`prefixDefaultLocale: true`로 설정하면 기본 로케일에도 접두사(`/en`, `/en/about`)가 붙습니다.
+
+<Box type="tip">
+  전체 플러그인 옵션, 제외 규칙, 데이터 로더, SEO 설정은 [설정 및 라우팅](/ko/sendary-i18n/configuration)을, 문서 사이트 적용 방법은 [@sendary/docs 연동](/ko/sendary-i18n/docs-integration)을 참고하세요.
+</Box>

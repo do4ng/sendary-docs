@@ -22,7 +22,7 @@ The `router` instance manages page modules, layouts, static data caching, prefet
 
 ## URL Router
 
-### `useLocation()` <Badge type="warning">React Only</Badge>
+### useLocation() <Badge type="warning">React Only</Badge>
 
 Returns the current location.
 This hook can only be used inside React components.
@@ -35,7 +35,7 @@ const query = useSearchQuery(); // URLSearchParams
 
 ---
 
-### `useParams()` <Badge type="warning">React Only</Badge>
+### useParams() <Badge type="warning">React Only</Badge>
 
 Returns the parameters of a dynamic or catch-all route.
 When `.sendary/routes.d.ts` is referenced in `env.d.ts` (see [Type-Safe Routes](/docs/typescript#type-safe-routes)), you can pass the route pattern as a generic for typed params:
@@ -49,7 +49,7 @@ This hook can also be used inside `_layout`.
 
 ---
 
-### `useRouter()` <Badge type="warning">React Only</Badge>
+### useRouter() <Badge type="warning">React Only</Badge>
 
 Provides router utilities (`location`, `push`, `replace`, and `invalidateCache`) for programmatic URL navigation and SSR cache invalidation.
 Both `push()` and `replace()` automatically load the target page module, nested layouts, and page data before committing history state. If another navigation starts while one is still in flight, the stale navigation is cancelled.
@@ -75,7 +75,7 @@ Browser Back/Forward (`popstate`) also loads the target route before committing 
 
 ---
 
-### `useHash()` <Badge type="warning">React Only</Badge>
+### useHash() <Badge type="warning">React Only</Badge>
 
 Returns the hash portion of the current URL, including the leading `#`.
 
@@ -85,7 +85,7 @@ const hash = useHash();
 
 ---
 
-### `useURL()` <Badge type="warning">React Only</Badge>
+### useURL() <Badge type="warning">React Only</Badge>
 
 Returns the current location as a `URL` object.
 
@@ -95,7 +95,7 @@ const url = useURL();
 
 ## Module Router
 
-### `push()` & `replace()`
+### push() & replace()
 
 Loads the target route and updates browser history. Pass `{ viewTransition: true }` to wrap the update in `document.startViewTransition()` when supported by the browser, `{ bypassCache: true }` to skip the client-side SSR cache and fetch fresh data, or `{ skipData: true }` to skip fetching `/_sendary/data` during SPA navigation:
 
@@ -120,7 +120,7 @@ Sendary automatically saves the scroll position per history entry before navigat
 
 ---
 
-### `preload()`
+### preload()
 
 Preloads a page module (page component file).
 Pages that have already been loaded will not be reloaded.
@@ -131,19 +131,19 @@ router.preload(router.findPage("/"));
 
 ---
 
-### `preloadAllPages()`
+### preloadAllPages()
 
 Loads all JavaScript page components. Available both as `router.preloadAllPages()` and as a standalone export from `sendary/router`. You can also enable automatic background preloading after hydration by setting `preload: "idle"` in `sendary()` options.
 
 ---
 
-### `findPage()`
+### findPage()
 
 Takes a specific URL and retrieves information about the corresponding page (including the component path, `renderMode: "ssg" | "ssr" | "spa"`, and nested layout chain).
 
 ---
 
-### `prefetch()`
+### prefetch()
 
 Preloads data for an SSG route and caches it in `router.data`. Concurrent calls for the same URL share a single in-flight request. For SSR routes (`renderMode: "ssr"`), `prefetch()` preloads the JavaScript page chunk by default; when `ssrCache` is enabled with `prefetch: true`, it also fetches and stores the SSR page data in `router.ssrCache` without mutating the currently rendered page's `router.data`.
 
@@ -153,7 +153,7 @@ router.prefetch("/");
 
 ---
 
-### `goto()`
+### goto()
 
 Loads the page module, nested layouts, and page data for a URL without changing the browser URL:
 

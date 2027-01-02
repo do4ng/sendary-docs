@@ -29,7 +29,7 @@
 | `llms`        | `boolean`                                         | `true`                                        | 빌드 시 `llms.txt` 생성                                                       |
 | `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, 추가 remark/rehype 플러그인, 커스텀 `components` 모듈      |
 | `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | 기본 색상 모드(`"dark" \| "white"`), 추가 CSS, 선택적 `layoutSlot`            |
-| `i18n`        | `DocsI18nConfig`                                  | —                                             | `@sendary/i18n` 기반 다국어 설정 ([다국어](/ko/docs/i18n))                    |
+| `i18n`        | `DocsI18nConfig`                                  | —                                             | `@sendary/i18n` 기반 다국어 설정 ([@sendary/docs 연동](/ko/sendary-i18n/docs-integration)) |
 | `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | `sendary()` Vite 플러그인으로 전달할 추가 옵션 ([옵션](/ko/docs/options))     |
 | `vite`        | `ViteUserConfig`                                  | —                                             | CLI 실행 시 병합할 추가 Vite 설정                                             |
 
@@ -73,7 +73,7 @@ sections: [
 
 `home.readme`는 원격 `http(s)://` URL과 프로젝트 루트 기준 로컬 파일 경로를 모두 지원합니다. `nav`를 재정의해 커스텀 링크와 드롭다운 팝오버 메뉴를 구성할 수 있습니다.
 
-## 내장 검색, 사이트맵 및 `llms.txt`
+## 내장 검색, 사이트맵 및 llms.txt
 
 - **BM25 검색 (`search: true`)**: 개발 중 동적 서빙, 빌드 시 `<outDir>/search-index.json`(및 로케일별 `search-index.<locale>.json`)을 생성합니다.
 - **사이트맵 (`sitemap: true`)**: `url`이 설정되어 있으면 모든 문서/블로그 라우트와 `hreflang` 대체 링크를 포함한 `sitemap.xml`을 생성합니다.

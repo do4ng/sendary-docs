@@ -54,7 +54,7 @@ import {
 
 정적 렌더링 중에는 Sendary가 SSR용 구현을 제공하므로 훅들이 일관되게 렌더링됩니다. 브라우저 내비게이션 동작은 브라우저에서만 실행됩니다.
 
-### `useLocation()` <Badge type="warning">React Only</Badge>
+### useLocation() <Badge type="warning">React Only</Badge>
 
 현재 위치 정보를 반환합니다. React 컴포넌트 내부에서만 사용할 수 있습니다.
 
@@ -68,7 +68,7 @@ const url = useURL(); // URL 객체
 
 ---
 
-### `useParams()` <Badge type="warning">React Only</Badge>
+### useParams() <Badge type="warning">React Only</Badge>
 
 동적 라우트의 파라미터를 반환합니다. `useLocation()` 위에 구현되어 있습니다.
 
@@ -80,7 +80,7 @@ const params = useParams();
 
 ---
 
-### `useRouter()` <Badge type="warning">React Only</Badge>
+### useRouter() <Badge type="warning">React Only</Badge>
 
 URL 내비게이션을 위한 라우터 유틸리티를 제공합니다.
 
@@ -90,7 +90,7 @@ const { location, push, replace } = useRouter();
 
 ---
 
-### `router`
+### router
 
 페이지 모듈과 static props를 관리하는 코어 라우터 인스턴스입니다.
 

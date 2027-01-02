@@ -43,11 +43,11 @@ Later:       Island boundary → hydrate only its children
 
 This makes islands a good fit for static documents, articles, changelogs, and landing pages. Do not wrap the whole page in one island: the benefit comes from keeping mostly-static content outside the boundary.
 
-## `hydrate`
+## hydrate
 
 The `hydrate` prop controls when the island becomes interactive.
 
-### `visible` <Badge type="warning">Default</Badge>
+### visible <Badge type="warning">Default</Badge>
 
 Hydrates when the island is near the viewport. Sendary uses `IntersectionObserver` with a small preload margin, so UI can be ready shortly before it is visible.
 
@@ -59,7 +59,7 @@ Hydrates when the island is near the viewport. Sendary uses `IntersectionObserve
 
 Use it for below-the-fold comments, charts, maps, embeds, and other UI that users may never reach.
 
-### `idle`
+### idle
 
 Hydrates when the browser has idle time. Browsers without `requestIdleCallback` use a short timeout fallback.
 
@@ -71,7 +71,7 @@ Hydrates when the browser has idle time. Browsers without `requestIdleCallback` 
 
 Use it for non-critical controls that should become available soon after the page is interactive.
 
-### `load`
+### load
 
 Hydrates immediately after the application root finishes hydrating.
 

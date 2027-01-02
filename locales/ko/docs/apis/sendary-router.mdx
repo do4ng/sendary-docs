@@ -22,7 +22,7 @@ URL 훅(`useLocation()`, `usePathname()`, `useSearchQuery()`, `useHash()`, `useU
 
 ## URL 라우터
 
-### `useLocation()` <Badge type="warning">React Only</Badge>
+### useLocation() <Badge type="warning">React Only</Badge>
 
 현재 위치 정보를 반환합니다. React 컴포넌트 내부에서만 사용할 수 있습니다.
 
@@ -34,7 +34,7 @@ const query = useSearchQuery(); // URLSearchParams
 
 ---
 
-### `useParams()` <Badge type="warning">React Only</Badge>
+### useParams() <Badge type="warning">React Only</Badge>
 
 동적 또는 catch-all 라우트의 파라미터를 반환합니다. `env.d.ts`에 `.sendary/routes.d.ts`가 참조되어 있으면([타입 안전한 라우트](/ko/docs/typescript#type-safe-routes)) 제네릭으로 라우트 패턴을 전달해 타입이 지정된 파라미터를 얻을 수 있습니다:
 
@@ -47,7 +47,7 @@ const params = useParams<"/post/[id]">();
 
 ---
 
-### `useRouter()` <Badge type="warning">React Only</Badge>
+### useRouter() <Badge type="warning">React Only</Badge>
 
 프로그래밍 방식의 URL 내비게이션과 SSR 캐시 무효화를 위한 유틸리티(`location`, `push`, `replace`, `invalidateCache`)를 제공합니다. `push()`와 `replace()`는 히스토리 상태를 커밋하기 전에 대상 페이지 모듈, 중첩 레이아웃 및 데이터를 자동으로 로드합니다.
 
@@ -72,7 +72,7 @@ function NextPageButton({ href }: { href: string }) {
 
 ---
 
-### `useHash()` <Badge type="warning">React Only</Badge>
+### useHash() <Badge type="warning">React Only</Badge>
 
 앞의 `#`를 포함한 현재 URL의 해시 부분을 반환합니다.
 
@@ -82,7 +82,7 @@ const hash = useHash();
 
 ---
 
-### `useURL()` <Badge type="warning">React Only</Badge>
+### useURL() <Badge type="warning">React Only</Badge>
 
 현재 위치를 `URL` 객체로 반환합니다.
 
@@ -92,7 +92,7 @@ const url = useURL();
 
 ## 모듈 라우터
 
-### `push()` & `replace()`
+### push() & replace()
 
 대상 라우트를 로드하고 브라우저 히스토리를 업데이트합니다. `{ viewTransition: true }`, `{ bypassCache: true }`, `{ skipData: true }` 옵션을 전달할 수 있습니다:
 
@@ -117,7 +117,7 @@ Sendary는 내비게이션 전 히스토리 항목별 스크롤 위치를 자동
 
 ---
 
-### `preload()`
+### preload()
 
 페이지 모듈을 미리 로드합니다. 이미 로드된 페이지는 다시 로드하지 않습니다.
 
@@ -127,19 +127,19 @@ router.preload(router.findPage("/"));
 
 ---
 
-### `preloadAllPages()`
+### preloadAllPages()
 
 모든 JavaScript 페이지 컴포넌트를 미리 로드합니다. `sendary({ preload: "idle" })` 옵션으로 하이드레이션 후 백그라운드 프리로드를 자동 활성화할 수도 있습니다.
 
 ---
 
-### `findPage()`
+### findPage()
 
 특정 URL에 해당하는 페이지 정보(컴포넌트 경로, `renderMode: "ssg" | "ssr" | "spa"`, 중첩 레이아웃 체인 등)를 반환합니다.
 
 ---
 
-### `prefetch()`
+### prefetch()
 
 SSG 라우트의 데이터를 미리 가져와 `router.data`에 캐싱합니다. 동일한 URL의 동시 요청은 하나로 병합됩니다. SSR 라우트는 기본적으로 JS 청크만 프리로드하며, `ssrCache: { prefetch: true }`일 때만 데이터를 `router.ssrCache`에 저장합니다.
 
@@ -149,7 +149,7 @@ router.prefetch("/");
 
 ---
 
-### `goto()`
+### goto()
 
 브라우저 URL을 변경하지 않고 대상 URL의 페이지 모듈, 중첩 레이아웃 및 데이터를 로드합니다:
 

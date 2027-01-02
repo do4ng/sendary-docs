@@ -1,5 +1,9 @@
 `@sendary/i18n`은 Sendary 애플리케이션을 위한 의존성 없는 다국어(i18n) 라우팅, 번역 헬퍼 및 React 컴포넌트를 제공합니다.
 
+<Box type="tip">
+  전체 API 레퍼런스, 번역 사전 설정, `@sendary/docs` 연동 가이드는 [@sendary/i18n 문서](/ko/sendary-i18n/getting-started)에서 확인할 수 있습니다.
+</Box>
+
 ## 설치
 
 Sendary, Vite, React와 함께 `@sendary/i18n`을 설치하세요:
@@ -99,7 +103,7 @@ export default function Home() {
 }
 ```
 
-## `getStaticProps`와 `getStaticParams`에서 `locale` 사용하기
+## getStaticProps와 getStaticParams에서 locale 사용하기
 
 Sendary는 페이지 모듈을 다시 컴파일하지 않고 설정된 로케일로 라우트를 자동 확장하며, 데이터 로더에 `locale`, `defaultLocale`, `locales`를 전달합니다:
 
@@ -113,7 +117,7 @@ export async function getStaticProps({ locale }: { locale?: string }) {
 }
 ```
 
-## 순수 헬퍼 (`@sendary/i18n/shared`)
+## 순수 헬퍼 (@sendary/i18n/shared)
 
 `$sendary-i18n-config` 가상 모듈이나 Node 내장 모듈 없이 순수 URL/포맷팅 헬퍼만 필요하다면 `@sendary/i18n/shared`에서 import하세요:
 
@@ -127,7 +131,7 @@ import {
 } from "@sendary/i18n/shared";
 ```
 
-## `@sendary/docs`에서 i18n 사용하기
+## @sendary/docs에서 i18n 사용하기
 
 `@sendary/docs`는 `docs.config.ts`의 `i18n` 옵션을 통해 `@sendary/i18n`을 기본적으로 통합하고 있습니다:
 

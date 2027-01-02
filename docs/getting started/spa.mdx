@@ -62,7 +62,7 @@ For catch-all routes like `pages/app/[...path].tsx`, map the source using Vercel
 }
 ```
 
-## Deploying with Netlify & Cloudflare Pages (`_redirects`)
+## Deploying with Netlify & Cloudflare Pages (_redirects)
 
 On **Netlify** and **Cloudflare Pages**, place rewrite rules in `public/_redirects` (copied into `dist/_redirects` during build) so direct loads and browser refreshes on dynamic SPA URLs serve the static shell with HTTP 200:
 

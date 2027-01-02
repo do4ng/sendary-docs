@@ -1,0 +1,132 @@
+`@sendary/docs` ships with native `@sendary/i18n` integration. Configure `i18n` directly inside `docs.config.ts` to enable localized routes, translated navigation and sidebar trees, per-locale BM25 search indexes, `hreflang` sitemap alternates, and a built-in language selector.
+
+## Configuration
+
+Add the `i18n` field to `defineConfig()` in `docs.config.ts`:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+
+export default defineConfig({
+  name: "My Docs",
+  url: "https://docs.example.com",
+  sections: [
+    {
+      title: "docs",
+      icon: "book-open-line",
+      target: "intro",
+      category: [
+        {
+          name: "Overview",
+          posts: [{ intro: "Introduction" }],
+        },
+      ],
+    },
+  ],
+  i18n: {
+    defaultLocale: "en",
+    prefixDefaultLocale: false,
+    fallbackToDefault: true,
+    locales: {
+      en: {
+        label: "English",
+        lang: "en",
+      },
+      ko: {
+        label: "한국어",
+        lang: "ko",
+        description: "Sendary로 만든 다국어 문서 사이트입니다.",
+        sections: [
+          {
+            title: "docs",
+            label: "문서",
+            icon: "book-open-line",
+            target: "intro",
+            category: [
+              {
+                name: "개요",
+                dir: "overview",
+                posts: [{ intro: "소개" }],
+              },
+            ],
+          },
+        ],
+        ui: {
+          searchDocs: "문서 검색...",
+          onThisPage: "이 페이지 목차",
+          language: "언어",
+        },
+      },
+    },
+  },
+});
+```
+
+### DocsI18nConfig
+
+| Option                | Type                               | Default    | Description                                                                   |
+| --------------------- | ---------------------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `defaultLocale`       | `string`                           | _required_ | Default locale key (for example `"en"`)                                       |
+| `prefixDefaultLocale` | `boolean`                          | `false`    | Prefix default locale routes with `/<defaultLocale>`                          |
+| `fallbackToDefault`   | `boolean`                          | `true`     | Serve default-locale Markdown/MDX when a translated file does not exist yet   |
+| `locales`             | `Record<string, DocsLocaleConfig>` | _required_ | Per-locale labels, metadata, navigation, sections, blog copy, and UI messages |
+
+### DocsLocaleConfig
+
+| Option        | Type                                                    | Description                                                        |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
+| `label`       | `string`                                                | Display label shown in the language selector (for example `"한국어"`) |
+| `lang`        | `string`                                                | HTML `lang` attribute (defaults to the locale key)                 |
+| `dir`         | `"ltr" \| "rtl"`                                        | Text direction applied to `<html dir>`                             |
+| `description` | `string`                                                | Localized site description for metadata                            |
+| `title`       | `{ default?: string; template?: string }`               | Localized browser `<title>` defaults and template                  |
+| `changelog`   | `{ label: string; href: string }`                       | Localized header changelog shortcut                                |
+| `home`        | `Partial<DocsHomeConfig>`                               | Localized landing page heading, description, command, and actions  |
+| `nav`         | `DocsNavItem[]`                                         | Localized top navigation links and popovers                        |
+| `sections`    | `DocsSectionConfig[]`                                   | Localized sidebar sections, category names, and document titles    |
+| `blog`        | `Partial<Omit<DocsBlogConfig, "enabled" \| "provider">>` | Localized blog title, description, search placeholder, and author |
+| `ui`          | `Partial<DocsUiMessages>`                               | Localized built-in interface strings                               |
+
+## Directory Layout & Category Mapping
+
+Place translated Markdown and MDX files under `locales/<locale>/`, mirroring your default content structure:
+
+```text
+my-docs/
+├── docs/
+│   └── overview/
+│       └── intro.mdx
+├── locales/
+│   └── ko/
+│       └── docs/
+│           └── overview/
+│               └── intro.mdx
+└── docs.config.ts
+```
+
+When you translate a category `name` in `locales.<locale>.sections` (for example `"Overview"` → `"개요"`), set `dir` to match the folder name on disk:
+
+```ts
+{
+  name: "개요",
+  dir: "overview",
+  posts: [{ intro: "소개" }],
+}
+```
+
+If a localized file is missing and `fallbackToDefault` is `true`, `@sendary/docs` falls back seamlessly to the default locale file while keeping the localized route and navigation intact.
+
+## Translating UI Strings
+
+Override any built-in label in `locales.<locale>.ui` (`Partial<DocsUiMessages>`). Unspecified keys inherit the default English values:
+
+- **Search**: `searchDocs`, `searchPlaceholder`, `searchEmpty`, `searchEmptyHint`, `searchLoading`, `searchError`, `searchRetry`, `searchNavigate`, `searchOpen`, `searchClose`, `searchLabel`, `clearSearch`
+- **Layout & navigation**: `menu`, `onThisPage`, `navigation`, `closeMenu`, `noHeadings`, `noHeadingsMobile`, `feedbackOnGithub`, `appearance`, `toggleTheme`, `switchToLight`, `switchToDark`, `githubRepo`, `language`, `previous`, `next`
+- **Blog**: `blogAll`, `blogNotFound`, `blogNoPosts`, `blogResetFilters`, `blogShowing` (supports `{count}` and `{total}`), `blogIn`, `blogMatching`, `blogPinned`, `blogFilterPlaceholder`
+
+## Per-Locale Search, Sitemap & Client APIs
+
+- **Per-locale BM25 search**: `@sendary/docs` emits `search-index.json` for the default locale and `search-index.<locale>.json` for every additional locale (with Hangul NFC normalization so Korean search queries and highlights match accurately).
+- **Sitemap & hreflang**: Generated `sitemap.xml` includes `xhtml:link` alternate references across all configured locales when `url` is set.
+- **Built-in UI**: `LocaleSelector` appears automatically in the desktop header and mobile drawer when multiple locales are configured.
+- **Client hook**: Custom pages or components can import `useDocsLocale()` from `@sendary/docs/client` to access `{ enabled, locale, defaultLocale, barePathname, config, ui, localizePath }`.

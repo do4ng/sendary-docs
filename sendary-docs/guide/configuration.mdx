@@ -29,6 +29,7 @@ Wrap your configuration object with `defineConfig()` for full TypeScript autocom
 | `llms`        | `boolean`                                         | `true`                                        | Generate `llms.txt` during build                                                            |
 | `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, extra `remarkPlugins`/`rehypePlugins`, and custom `components` module    |
 | `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | Default color mode (`"dark" \| "white"`), extra CSS files, and optional `layoutSlot`        |
+| `i18n`        | `DocsI18nConfig`                                  | —                                             | Internationalization powered by `@sendary/i18n` ([Using with @sendary/docs](/sendary-i18n/docs-integration)) |
 | `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | Extra options forwarded to the `sendary()` Vite plugin (see [Options](/docs/options))       |
 | `vite`        | `ViteUserConfig`                                  | —                                             | Extra Vite configuration merged when running via the CLI                                    |
 
@@ -80,7 +81,7 @@ sections: [
 
 ## Home Page & Navigation
 
-### Home Page (`home`)
+### Home Page (home)
 
 Configure the landing hero and an optional README rendered directly below it. `readme` supports both remote `http(s)://` URLs and local file paths relative to your project root:
 
@@ -97,7 +98,7 @@ home: {
 }
 ```
 
-### Top Navigation (`nav`)
+### Top Navigation (nav)
 
 By default, navigation links are generated from every section where `showInSwitcher` is `true`. Override `nav` to configure custom links and dropdown popovers:
 
@@ -125,7 +126,7 @@ nav: [
 ]
 ```
 
-## Built-in Search, Sitemap & `llms.txt`
+## Built-in Search, Sitemap & llms.txt
 
 All three features are generated automatically from your `sections` (and `blog` when enabled):
 

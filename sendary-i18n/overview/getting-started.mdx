@@ -1,0 +1,181 @@
+`@sendary/i18n` is the official zero-dependency internationalization (i18n) plugin for [Sendary](https://github.com/zely-js/sendary). It builds on Sendary's core route expansion so each page module is compiled **once** and emitted across every configured locale with SEO metadata and lightweight React utilities.
+
+It ships with:
+
+- **Single-compile route expansion**: No duplicate page folders — Sendary expands routes across your locales at build time.
+- **Zero runtime dependencies**: Small client runtime powered by the virtual `$sendary-i18n-config` module.
+- **JSON & inline translation dictionaries**: Load `<messagesDir>/<locale>.json` files with HMR reload in dev, deep-merged with inline `messages`.
+- **Hooks & components**: `useLocale`, `useTranslations`, `useI18n`, `LocaleLink`, `LocaleSwitcher`, and `I18nHtmlSync`.
+- **SEO & sitemap alternates**: Automatic `<html lang>` / `dir`, `<link rel="alternate" hreflang="..." />` tags, and `xhtml:link` sitemap entries.
+- **Pure isomorphic helpers**: Import URL and formatting utilities from `@sendary/i18n/shared` without virtual modules or Node built-ins.
+- **Native `@sendary/docs` integration**: First-class `i18n` configuration with per-locale BM25 search indexes and translated UI chrome.
+
+## Installation
+
+Install `@sendary/i18n` alongside `sendary` (`>=2.0.0-beta.1`), `react`, `react-dom`, and `vite`:
+
+<Tabs>
+  <TabItem id="npm">
+    ```bash
+    npm install @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="yarn">
+    ```bash
+    yarn add @sendary/i18n
+    ```
+  </TabItem>
+  <TabItem id="pnpm">
+    ```bash
+    pnpm add @sendary/i18n
+    ```
+  </TabItem>
+</Tabs>
+
+## Minimal Project Setup
+
+A multilingual Sendary project keeps one copy of your pages and stores translated UI copy in `messages/`:
+
+```text
+my-app/
+├── messages/
+│   ├── en.json
+│   └── ko.json
+├── pages/
+│   ├── _layout.tsx
+│   ├── index.tsx
+│   └── about.tsx
+├── env.d.ts
+└── vite.config.ts
+```
+
+### Register the Vite Plugin
+
+Register `sendaryI18n()` **before** `sendary()` in `vite.config.ts`. The plugin enforces `pre` ordering and attaches the resolved routing configuration for Sendary automatically:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+import { sendaryI18n } from "@sendary/i18n";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendaryI18n({
+      defaultLocale: "en",
+      locales: ["en", "ko"],
+      prefixDefaultLocale: false,
+      labels: { en: "English", ko: "한국어" },
+      htmlLangs: { en: "en", ko: "ko" },
+      messagesDir: "messages",
+      site: "https://example.com",
+    }),
+    sendary(),
+  ],
+});
+```
+
+### Create Message Dictionaries
+
+Add one JSON file per locale inside `messages/`:
+
+```json [title="messages/en.json"]
+{
+  "nav": {
+    "home": "Home",
+    "about": "About"
+  },
+  "home": {
+    "title": "Welcome, {name}!",
+    "description": "Fast static sites in every language."
+  }
+}
+```
+
+```json [title="messages/ko.json"]
+{
+  "nav": {
+    "home": "홈",
+    "about": "소개"
+  },
+  "home": {
+    "title": "환영합니다, {name}!",
+    "description": "모든 언어로 빠른 정적 사이트를 만드세요."
+  }
+}
+```
+
+### Add TypeScript Declarations
+
+Reference `@sendary/i18n/env.d.ts` in `env.d.ts` to type the `$sendary-i18n-config` virtual module:
+
+```ts [title="env.d.ts"]
+/// <reference path="./.sendary/routes.d.ts" />
+import "sendary/env.d.ts";
+import "@sendary/i18n/env.d.ts";
+```
+
+## First Localized Page
+
+Use the hooks and components from `@sendary/i18n/client` inside your layout and pages:
+
+```tsx [title="pages/_layout.tsx"]
+import type { SendaryLayout } from "sendary";
+import {
+  I18nHtmlSync,
+  LocaleLink,
+  LocaleSwitcher,
+  useTranslations,
+} from "@sendary/i18n/client";
+
+const Layout: SendaryLayout = ({ children }) => {
+  const t = useTranslations("nav");
+
+  return (
+    <>
+      <I18nHtmlSync />
+      <header>
+        <nav>
+          <LocaleLink href="/">{t("home")}</LocaleLink>
+          <LocaleLink href="/about">{t("about")}</LocaleLink>
+        </nav>
+        <LocaleSwitcher />
+      </header>
+      <main>{children}</main>
+    </>
+  );
+};
+
+export default Layout;
+```
+
+```tsx [title="pages/index.tsx"]
+import { useTranslations } from "@sendary/i18n/client";
+
+export default function Home() {
+  const t = useTranslations("home");
+
+  return (
+    <section>
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <p>{t("description")}</p>
+    </section>
+  );
+}
+```
+
+## Generated Routes & Build Output
+
+With `defaultLocale: "en"`, `locales: ["en", "ko"]`, and `prefixDefaultLocale: false` (default), Sendary generates:
+
+| Source File       | Default Locale (`en`) | Secondary Locale (`ko`) |
+| ----------------- | --------------------- | ----------------------- |
+| `pages/index.tsx` | `/`                   | `/ko`                   |
+| `pages/about.tsx` | `/about`              | `/ko/about`             |
+
+When `prefixDefaultLocale: true` is set, the default locale is also prefixed (`/en` and `/en/about`).
+
+<Box type="tip">
+  Continue with [Configuration & Routing](/sendary-i18n/configuration) for all plugin options, exclusions, data loaders, and SEO settings, or check [Using with @sendary/docs](/sendary-i18n/docs-integration) for documentation sites.
+</Box>

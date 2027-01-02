@@ -40,6 +40,11 @@ export default defineConfig({
       href: "/sendary-docs/getting-started",
     },
     {
+      title: "@sendary/i18n",
+      type: "link",
+      href: "/sendary-i18n/getting-started",
+    },
+    {
       title: "Blog",
       type: "link",
       href: "/blog",
@@ -116,6 +121,11 @@ export default defineConfig({
             title: "@sendary/docs",
             type: "link",
             href: "/sendary-docs/getting-started",
+          },
+          {
+            title: "@sendary/i18n",
+            type: "link",
+            href: "/sendary-i18n/getting-started",
           },
           {
             title: "블로그",
@@ -223,6 +233,28 @@ export default defineConfig({
                   { configuration: "설정" },
                   { "mdx-and-blog": "MDX & 블로그" },
                   { customization: "커스터마이징 & 배포" },
+                ],
+              },
+            ],
+          },
+          {
+            title: "sendary-i18n",
+            label: "@sendary/i18n",
+            icon: "translate-2",
+            target: "getting-started",
+            category: [
+              {
+                name: "개요",
+                dir: "overview",
+                posts: [{ "getting-started": "시작하기" }],
+              },
+              {
+                name: "가이드",
+                dir: "guide",
+                posts: [
+                  { configuration: "설정 및 라우팅" },
+                  { "client-api": "클라이언트 훅과 컴포넌트" },
+                  { "docs-integration": "@sendary/docs 연동" },
                 ],
               },
             ],
