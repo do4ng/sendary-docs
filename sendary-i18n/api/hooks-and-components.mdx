@@ -1,0 +1,129 @@
+Import React hooks and UI components from `@sendary/i18n/client`. All hooks derive the active locale from the current URL via `sendary/router`, stripping Vite's `base` path automatically on the client.
+
+## Hooks
+
+### useLocale
+
+Returns the active locale code for the current pathname (falls back to `defaultLocale` when no locale prefix matches):
+
+```tsx
+import { useLocale } from "@sendary/i18n/client";
+
+export function LocaleBadge() {
+  const locale = useLocale();
+  return <span>{locale.toUpperCase()}</span>;
+}
+```
+
+### useTranslations
+
+Returns a memoized `t(key, params?)` function scoped to an optional namespace prefix, with `{param}` interpolation and automatic fallback to `defaultLocale`:
+
+```tsx
+import { useTranslations } from "@sendary/i18n/client";
+
+export function Hero() {
+  const t = useTranslations("home");
+
+  return (
+    <section>
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <p>{t("subtitle")}</p>
+    </section>
+  );
+}
+```
+
+### useI18n
+
+Returns the full `I18nContextValue` object with metadata, translator, path helpers, and imperative locale switching:
+
+```tsx
+import { useI18n } from "@sendary/i18n/client";
+
+export function LanguageButton() {
+  const { locale, barePathname, switchLocale } = useI18n();
+  const next = locale === "en" ? "ko" : "en";
+
+  return (
+    <button onClick={() => switchLocale(next)}>
+      Switch {barePathname} to {next}
+    </button>
+  );
+}
+```
+
+| Property              | Type                                                  | Description                                                                   |
+| --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `locale`              | `string`                                              | Active locale code                                                            |
+| `defaultLocale`       | `string`                                              | Configured default locale code                                                |
+| `locales`             | `string[]`                                            | All configured locale codes                                                   |
+| `labels`              | `Record<string, string>`                              | Display labels map for all locales                                            |
+| `htmlLang`            | `string`                                              | Resolved `<html lang>` value for the active locale                            |
+| `dir`                 | `"ltr" \| "rtl"`                                      | Resolved text direction for the active locale                                 |
+| `pathname`            | `string`                                              | Current pathname with Vite `base` stripped                                    |
+| `barePathname`        | `string`                                              | Current pathname with both Vite `base` and locale prefix stripped             |
+| `t`                   | `(key: string, params?: TranslationParams) => string` | Translation function (no namespace prefix)                                    |
+| `localizePath`        | `(href: string, targetLocale?: string) => string`     | Formats `href` for `targetLocale` (defaults to active `locale`)               |
+| `getSwitchLocalePath` | `(targetLocale: string) => string`                    | Returns the current URL (preserving query and hash) switched to `targetLocale` |
+| `switchLocale`        | `(targetLocale: string) => Promise<void> \| void`     | Saves `targetLocale` to `localStorage` and navigates via `router.push()`      |
+
+## Components
+
+### LocaleLink
+
+Wraps `sendary/Link` and automatically prefixes internal paths with the active locale (or an explicit `locale` prop):
+
+```tsx
+import { LocaleLink } from "@sendary/i18n/client";
+
+export function Nav() {
+  return (
+    <nav>
+      <LocaleLink href="/about">About</LocaleLink>
+      <LocaleLink href="/about" locale="ko">소개 (KO)</LocaleLink>
+    </nav>
+  );
+}
+```
+
+All other props from `sendary/Link` (`className`, `prefetch`, `onClick`, etc.) are forwarded unchanged.
+
+### LocaleSwitcher
+
+Renders an accessible `<nav>` of `<Link>` elements for switching between all configured locales while preserving the current pathname, query string, and hash. Active links receive `aria-current="true"`, `hrefLang`, and `activeClassName`. Clicking a link saves the chosen locale to `localStorage[storageKey]`.
+
+```tsx
+import { LocaleSwitcher } from "@sendary/i18n/client";
+
+<LocaleSwitcher
+  className="lang-nav"
+  itemClassName="lang-item"
+  activeClassName="is-active"
+  ariaLabel="Choose language"
+/>
+```
+
+| Prop              | Type     | Default                          | Description                                   |
+| ----------------- | -------- | -------------------------------- | --------------------------------------------- |
+| `className`       | `string` | `"sendary-locale-switcher"`      | Class applied to the wrapping `<nav>` element |
+| `itemClassName`   | `string` | `"sendary-locale-switcher-item"` | Class applied to each locale `<Link>`         |
+| `activeClassName` | `string` | `"active"`                       | Additional class applied to the active locale |
+| `ariaLabel`       | `string` | `"Select language"`              | Accessible label on the `<nav>` element       |
+
+### I18nHtmlSync
+
+Renders `null` and keeps `document.documentElement.lang` (and `dir` when configured in `dirs`) in sync whenever the active locale changes during client-side navigation. Place it once inside your root `_layout.tsx`.
+
+```tsx
+import { I18nHtmlSync } from "@sendary/i18n/client";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <I18nHtmlSync />
+      {children}
+    </>
+  );
+}
+```

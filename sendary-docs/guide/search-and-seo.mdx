@@ -1,0 +1,47 @@
+`@sendary/docs` automatically generates full-text search indexes, sitemaps, and AI-friendly documentation indexes from your `sections` (and `blog` when enabled).
+
+## BM25 Full-Text Search
+
+Enabled by default (`search: true`). `@sendary/docs` builds a compact BM25 inverted index served dynamically during `sendary-docs dev` and emitted to `<outDir>/search-index.json` during `sendary-docs build`.
+
+- **Keyboard shortcut**: Press `Ctrl/Cmd + K` (or click the search bar) to open the search dialog.
+- **Matching modes**: Supports exact matches, camelCase sub-tokens, prefix matching, and fuzzy typo matching.
+- **Per-locale indexes**: When `i18n` is enabled, additional locales emit `search-index.<locale>.json` with Hangul NFC normalization so Korean queries and highlights match accurately.
+
+Disable search by setting `search: false` in `docs.config.ts`.
+
+## Sitemap
+
+When `url` is configured, `sitemap: true` (default) emits `<outDir>/sitemap.xml` listing every docs and blog route.
+
+When `i18n` is enabled, `sitemap.xml` automatically includes `xhtml:link` alternate entries across all configured locales so search engines discover every localized page.
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  url: "https://docs.example.com",
+  sitemap: true,
+  sections: [],
+});
+```
+
+## llms.txt
+
+Enabled by default (`llms: true`). Emits `<outDir>/llms.txt` containing your site title, description, links to every docs and blog page, and any custom Markdown lines passed in `examples`:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  description: "Fast documentation powered by Sendary.",
+  url: "https://docs.example.com",
+  llms: true,
+  examples: [
+    "- [Basic example](https://github.com/example/basic): Minimal starter template.",
+  ],
+  sections: [],
+});
+```
+
+<Box type="info">
+  Server-only options such as `blog.provider`, `mdx.remarkPlugins`, `home.readme`, `sendary`, and `vite` are automatically stripped before serializing the client config into `$sendary-docs-config`.
+</Box>

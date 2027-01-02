@@ -1,0 +1,51 @@
+Sendary compiles each page module **once** with esbuild and expands its routes across every configured locale at build time. You do not need to duplicate files under `pages/en/` or `pages/ko/`.
+
+## Configuring Locales
+
+`defaultLocale` defines your primary locale and is always included first in the resolved `locales` list even if omitted from `locales`:
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko", "ja"],
+  prefixDefaultLocale: false,
+});
+```
+
+## Prefixing the Default Locale
+
+Use `prefixDefaultLocale` to control whether the default locale is served at root paths or under `/<defaultLocale>`:
+
+| Source File       | `prefixDefaultLocale: false` (default) | `prefixDefaultLocale: true` |
+| ----------------- | -------------------------------------- | --------------------------- |
+| `pages/index.tsx` | `/` and `/ko`                          | `/en` and `/ko`             |
+| `pages/about.tsx` | `/about` and `/ko/about`               | `/en/about` and `/ko/about` |
+
+## Excluding Routes
+
+Use `exclude` to keep specific paths unprefixed (for example internal admin screens, auth callbacks, or API endpoints):
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  exclude: ["/admin", "/api", /^\/internal\//],
+});
+```
+
+- String entries match both the exact path (`/admin`) and any nested subpath (`/admin/users`).
+- Regular expressions are tested against the normalized pathname.
+- Excluded routes are also skipped when generating `hreflang` alternate links.
+
+## Unmodified Paths
+
+`localizePath()` automatically leaves the following links untouched:
+
+- External URLs (`http://`, `https://`, `mailto:`, `//`)
+- Hash-only links (`#section`)
+- Query-only links (`?tab=2`)
+- Paths ending in static file extensions (`.png`, `.svg`, `.xml`, `.json`, etc.)
+
+## Vite Base Path
+
+All client hooks (`useLocale`, `useI18n`) and components (`LocaleLink`, `LocaleSwitcher`) automatically strip Vite's configured `base` prefix when reading the current URL and respect it during navigation.

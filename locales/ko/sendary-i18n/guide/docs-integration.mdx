@@ -1,8 +1,8 @@
-`@sendary/docs`는 `@sendary/i18n`을 기본적으로 통합하고 있습니다. `docs.config.ts`에 `i18n` 옵션을 추가하면 다국어 라우트, 번역된 내비게이션과 사이드바 트리, 로케일별 BM25 검색 인덱스, `hreflang` 사이트맵, 언어 선택기가 자동으로 활성화됩니다.
+`@sendary/docs`는 `@sendary/i18n`을 기본적으로 통합하고 있어 `sendary-docs`로 문서 사이트를 구축할 때 `sendaryI18n()`을 별도로 설치하거나 등록할 필요가 없습니다.
 
-## 설정
+## docs.config.ts 빠른 설정
 
-`docs.config.ts`의 `defineConfig()`에 `i18n` 필드를 추가합니다:
+`defineConfig()` 안에 `i18n` 블록을 직접 추가하세요:
 
 ```ts [title="docs.config.ts"]
 import { defineConfig } from "@sendary/docs";
@@ -15,12 +15,7 @@ export default defineConfig({
       title: "docs",
       icon: "book-open-line",
       target: "intro",
-      category: [
-        {
-          name: "Overview",
-          posts: [{ intro: "Introduction" }],
-        },
-      ],
+      category: [{ name: "Overview", posts: [{ intro: "Introduction" }] }],
     },
   ],
   i18n: {
@@ -28,14 +23,10 @@ export default defineConfig({
     prefixDefaultLocale: false,
     fallbackToDefault: true,
     locales: {
-      en: {
-        label: "English",
-        lang: "en",
-      },
+      en: { label: "English", lang: "en" },
       ko: {
         label: "한국어",
         lang: "ko",
-        description: "Sendary로 만든 다국어 문서 사이트입니다.",
         sections: [
           {
             title: "docs",
@@ -43,90 +34,24 @@ export default defineConfig({
             icon: "book-open-line",
             target: "intro",
             category: [
-              {
-                name: "개요",
-                dir: "overview",
-                posts: [{ intro: "소개" }],
-              },
+              { name: "개요", dir: "overview", posts: [{ intro: "소개" }] },
             ],
           },
         ],
-        ui: {
-          searchDocs: "문서 검색...",
-          onThisPage: "이 페이지 목차",
-          language: "언어",
-        },
+        ui: { searchDocs: "문서 검색..." },
       },
     },
   },
 });
 ```
 
-### DocsI18nConfig
+## 동작 방식
 
-| 옵션                  | 타입                               | 기본값     | 설명                                                                     |
-| --------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------ |
-| `defaultLocale`       | `string`                           | *필수*     | 기본 로케일 키(예: `"en"`)                                               |
-| `prefixDefaultLocale` | `boolean`                          | `false`    | 기본 로케일 라우트에 `/<defaultLocale>` 접두사를 붙일지 여부             |
-| `fallbackToDefault`   | `boolean`                          | `true`     | 번역 파일이 없을 때 기본 로케일 Markdown/MDX를 표시할지 여부             |
-| `locales`             | `Record<string, DocsLocaleConfig>` | *필수*     | 로케일별 표시 이름, 메타데이터, 내비게이션, 섹션, 블로그, UI 문자열 설정 |
+- **번역 콘텐츠 & 폴백**: 번역된 MDX 파일을 `locales/<locale>/<section>/<category>/<slug>.mdx`에 배치하세요. 누락된 파일은 `fallbackToDefault: true`일 때 기본 로케일 문서로 폴백됩니다.
+- **카테고리 매핑**: 사이드바 카테고리 이름을 번역할 때는 `category.dir`을 지정해 디스크 폴더와 매핑하세요.
+- **로케일별 BM25 검색**: 한글 NFC 정규화가 적용된 `search-index.<locale>.json`을 생성해 한국어 검색과 하이라이팅이 정확하게 동작합니다.
+- **SEO & 헤더 UI**: `hreflang` 사이트맵 대체 링크를 생성하고 데스크톱 헤더·모바일 드로어에 `<LocaleSelector />`를 자동 마운트합니다.
 
-### DocsLocaleConfig
-
-| 옵션          | 타입                                                     | 설명                                                            |
-| ------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
-| `label`       | `string`                                                 | 언어 선택기에 표시할 이름(예: `"한국어"`)                       |
-| `lang`        | `string`                                                 | HTML `lang` 속성(기본값: 로케일 키)                             |
-| `dir`         | `"ltr" \| "rtl"`                                         | `<html dir>` 텍스트 방향                                        |
-| `description` | `string`                                                 | 메타데이터에 사용할 번역된 사이트 설명                          |
-| `title`       | `{ default?: string; template?: string }`                | 번역된 브라우저 `<title>` 기본값과 템플릿                       |
-| `changelog`   | `{ label: string; href: string }`                        | 번역된 헤더 변경 로그 바로가기                                  |
-| `home`        | `Partial<DocsHomeConfig>`                                | 번역된 홈 화면 제목, 설명, 명령어, 액션 버튼                    |
-| `nav`         | `DocsNavItem[]`                                          | 번역된 상단 내비게이션 링크 및 팝오버                           |
-| `sections`    | `DocsSectionConfig[]`                                    | 번역된 사이드바 섹션, 카테고리 이름, 문서 제목                  |
-| `blog`        | `Partial<Omit<DocsBlogConfig, "enabled" \| "provider">>` | 번역된 블로그 제목, 설명, 검색 안내문, 기본 작성자              |
-| `ui`          | `Partial<DocsUiMessages>`                                | 번역된 내장 UI 문자열                                           |
-
-## 디렉토리 구조와 카테고리 매핑
-
-번역된 Markdown/MDX 파일은 기본 문서 구조를 그대로 따르며 `locales/<locale>/` 아래에 배치합니다:
-
-```text
-my-docs/
-├── docs/
-│   └── overview/
-│       └── intro.mdx
-├── locales/
-│   └── ko/
-│       └── docs/
-│           └── overview/
-│               └── intro.mdx
-└── docs.config.ts
-```
-
-`locales.<locale>.sections`에서 카테고리 `name`을 번역할 때(예: `"Overview"` → `"개요"`), 실제 디스크 폴더 이름과 일치하도록 `dir`을 지정하세요:
-
-```ts
-{
-  name: "개요",
-  dir: "overview",
-  posts: [{ intro: "소개" }],
-}
-```
-
-번역 파일이 아직 없더라도 `fallbackToDefault`가 `true`이면 로케일 경로와 번역된 내비게이션을 유지한 채 기본 로케일 문서를 자연스럽게 표시합니다.
-
-## UI 문자열 번역
-
-`locales.<locale>.ui`(`Partial<DocsUiMessages>`)에서 필요한 내장 문구만 재정의할 수 있습니다. 지정하지 않은 키는 영어 기본값을 상속합니다:
-
-- **검색**: `searchDocs`, `searchPlaceholder`, `searchEmpty`, `searchEmptyHint`, `searchLoading`, `searchError`, `searchRetry`, `searchNavigate`, `searchOpen`, `searchClose`, `searchLabel`, `clearSearch`
-- **레이아웃 & 내비게이션**: `menu`, `onThisPage`, `navigation`, `closeMenu`, `noHeadings`, `noHeadingsMobile`, `feedbackOnGithub`, `appearance`, `toggleTheme`, `switchToLight`, `switchToDark`, `githubRepo`, `language`, `previous`, `next`
-- **블로그**: `blogAll`, `blogNotFound`, `blogNoPosts`, `blogResetFilters`, `blogShowing`(`{count}`, `{total}` 보간 지원), `blogIn`, `blogMatching`, `blogPinned`, `blogFilterPlaceholder`
-
-## 로케일별 검색, 사이트맵 및 클라이언트 API
-
-- **로케일별 BM25 검색**: 기본 로케일용 `search-index.json`과 추가 로케일별 `search-index.<locale>.json`을 생성합니다(한글 NFC 정규화가 적용되어 한국어 검색과 하이라이팅이 정확하게 동작합니다).
-- **사이트맵 & hreflang**: `url`이 설정되면 생성되는 `sitemap.xml`에 모든 로케일 간 `xhtml:link` 대체 링크가 포함됩니다.
-- **내장 UI**: 여러 로케일이 설정되면 데스크톱 헤더와 모바일 드로어에 `LocaleSelector`가 자동으로 표시됩니다.
-- **클라이언트 훅**: 커스텀 페이지나 컴포넌트에서는 `@sendary/docs/client`의 `useDocsLocale()`으로 `{ enabled, locale, defaultLocale, barePathname, config, ui, localizePath }`에 접근할 수 있습니다.
+<Box type="tip">
+  전체 `DocsI18nConfig`, `DocsLocaleConfig`, `DocsUiMessages` 레퍼런스는 [@sendary/docs 다국어 문서](/ko/sendary-docs/i18n)를 참고하세요.
+</Box>

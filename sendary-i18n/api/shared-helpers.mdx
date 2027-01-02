@@ -1,0 +1,49 @@
+When you need URL manipulation, message formatting, or alternate link generation in build scripts, server utilities, or libraries that should not depend on `$sendary-i18n-config` or Node built-ins, import from `@sendary/i18n/shared`.
+
+## Example
+
+```ts
+import {
+  detectLocaleFromPath,
+  stripLocaleFromPath,
+  localizePath,
+  getSwitchLocalePath,
+  formatMessage,
+  createTranslator,
+  getAlternateLinks,
+} from "@sendary/i18n/shared";
+
+const config = {
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  prefixDefaultLocale: false,
+  site: "https://example.com",
+};
+
+detectLocaleFromPath("/ko/docs/intro", config); // "ko"
+stripLocaleFromPath("/ko/docs/intro?a=1#top", config); // "/docs/intro?a=1#top"
+localizePath("/docs/intro", "ko", config); // "/ko/docs/intro"
+getSwitchLocalePath("/ko/docs/intro", "en", config); // "/docs/intro"
+formatMessage("Hello, {name}!", { name: "Sendary" }); // "Hello, Sendary!"
+getAlternateLinks("/ko/docs/intro", config);
+```
+
+## Helper Reference
+
+| Helper                      | Purpose                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `resolveI18nConfig`         | Normalizes `I18nPluginOptions` into `ResolvedI18nConfig` with defaults       |
+| `serializeExcludePatterns`  | Serializes `string \| RegExp` exclusions for client config transport         |
+| `serializeClientI18nConfig` | Strips non-serializable fields into `I18nClientConfig`                       |
+| `toSendaryI18nConfig`       | Converts `ResolvedI18nConfig` into core `SendaryI18nConfig`                  |
+| `detectLocaleFromPath`      | Reads the leading locale segment or returns `defaultLocale`                  |
+| `stripLocaleFromPath`       | Removes a leading locale segment while preserving query and hash             |
+| `localizePath`              | Prefixes or unprefixes internal paths honoring `prefixDefaultLocale`/`exclude` |
+| `getSwitchLocalePath`       | Switches a full location (`pathname?search#hash`) to a target locale         |
+| `lookupMessage`             | Looks up a flat or dot-notation key inside a `MessageDictionary`             |
+| `formatMessage`             | Interpolates `{param}` tokens in a template string                           |
+| `createTranslator`          | Builds a `t(key, params?)` function with fallback and optional namespace     |
+| `getHtmlLang`               | Resolves `htmlLangs[locale] ?? locale`                                       |
+| `getLocaleDir`              | Resolves `dirs[locale] ?? "ltr"`                                             |
+| `getLocaleLabel`            | Resolves `labels[locale] ?? locale.toUpperCase()`                            |
+| `getAlternateLinks`         | Builds `{ locale, hreflang, href }[]` including `x-default`                  |

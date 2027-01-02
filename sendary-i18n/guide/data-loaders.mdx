@@ -1,0 +1,57 @@
+Because Sendary expands routes across locales while compiling each page module once, data loaders receive locale metadata directly in their context object.
+
+## Locale Context in Loaders
+
+`getStaticProps`, `getStaticParams`, and `getServerSideProps` receive `locale`, `defaultLocale`, and `locales`:
+
+```tsx [title="pages/project.tsx"]
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { StaticPropsContext } from "sendary";
+
+export async function getStaticProps({ locale, defaultLocale }: StaticPropsContext) {
+  const target = locale === "ko" ? "projects.ko.mdx" : "projects.mdx";
+  const filePath = join(process.cwd(), "content", target);
+  return {
+    locale: locale ?? defaultLocale,
+    content: readFileSync(filePath, "utf-8"),
+  };
+}
+```
+
+Use `getStaticParams({ locale })` when a dynamic route emits different parameter lists per language (for example localized blog slugs or category pages).
+
+## Reading Config on the Server
+
+If you need the resolved i18n configuration inside a server helper or custom Vite plugin, import the runtime getters from `@sendary/i18n`:
+
+- `getRuntimeI18nConfig()` — returns the active `ResolvedI18nConfig` (throws if `sendaryI18n()` has not initialized it).
+- `tryGetRuntimeI18nConfig()` — returns the active `ResolvedI18nConfig` or `undefined`.
+
+## Using Sendary Core Without the Plugin
+
+If you only need route expansion, loader context, `<html lang>` / `dir`, and `hreflang` SEO tags without translation dictionaries or React hooks, pass `i18n` directly to `sendary()` (`SendaryI18nConfig`):
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendary } from "sendary";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    sendary({
+      site: "https://example.com",
+      i18n: {
+        defaultLocale: "en",
+        locales: ["en", "ko"],
+        prefixDefaultLocale: false,
+        exclude: ["/admin"],
+        htmlLangs: { en: "en", ko: "ko" },
+        dirs: { en: "ltr", ko: "ltr" },
+        hreflang: true,
+      },
+    }),
+  ],
+});
+```

@@ -1,0 +1,49 @@
+`$sendary-i18n-config` 가상 모듈이나 Node 내장 모듈에 의존하지 않는 빌드 스크립트, 서버 유틸리티, 라이브러리에서 URL 처리·포맷팅·대체 링크 생성이 필요하다면 `@sendary/i18n/shared`를 사용하세요.
+
+## 사용 예제
+
+```ts
+import {
+  detectLocaleFromPath,
+  stripLocaleFromPath,
+  localizePath,
+  getSwitchLocalePath,
+  formatMessage,
+  createTranslator,
+  getAlternateLinks,
+} from "@sendary/i18n/shared";
+
+const config = {
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  prefixDefaultLocale: false,
+  site: "https://example.com",
+};
+
+detectLocaleFromPath("/ko/docs/intro", config); // "ko"
+stripLocaleFromPath("/ko/docs/intro?a=1#top", config); // "/docs/intro?a=1#top"
+localizePath("/docs/intro", "ko", config); // "/ko/docs/intro"
+getSwitchLocalePath("/ko/docs/intro", "en", config); // "/docs/intro"
+formatMessage("Hello, {name}!", { name: "Sendary" }); // "Hello, Sendary!"
+getAlternateLinks("/ko/docs/intro", config);
+```
+
+## 헬퍼 레퍼런스
+
+| 헬퍼                        | 설명                                                               |
+| --------------------------- | ------------------------------------------------------------------ |
+| `resolveI18nConfig`         | `I18nPluginOptions`에 기본값을 채워 `ResolvedI18nConfig`로 정규화  |
+| `serializeExcludePatterns`  | 클라이언트 전송용으로 `string \| RegExp` 제외 패턴 직렬화          |
+| `serializeClientI18nConfig` | 직렬화 불가능한 필드를 제거해 `I18nClientConfig` 생성              |
+| `toSendaryI18nConfig`       | `ResolvedI18nConfig`를 코어 `SendaryI18nConfig`로 변환             |
+| `detectLocaleFromPath`      | 경로 첫 세그먼트에서 로케일 감지(없으면 `defaultLocale` 반환)      |
+| `stripLocaleFromPath`       | 쿼리·해시를 유지한 채 선행 로케일 세그먼트 제거                    |
+| `localizePath`              | `prefixDefaultLocale` / `exclude`를 반영해 내부 경로 변환          |
+| `getSwitchLocalePath`       | 전체 위치(`pathname?search#hash`)를 대상 로케일로 전환             |
+| `lookupMessage`             | `MessageDictionary`에서 평면 또는 점(`.`) 표기법 키 조회           |
+| `formatMessage`             | 템플릿 문자열의 `{param}` 토큰 치환                                |
+| `createTranslator`          | 폴백 및 선택적 네임스페이스를 지원하는 `t(key, params?)` 함수 생성 |
+| `getHtmlLang`               | `htmlLangs[locale] ?? locale` 반환                                 |
+| `getLocaleDir`              | `dirs[locale] ?? "ltr"` 반환                                       |
+| `getLocaleLabel`            | `labels[locale] ?? locale.toUpperCase()` 반환                      |
+| `getAlternateLinks`         | `x-default`를 포함한 `{ locale, hreflang, href }[]` 배열 생성      |

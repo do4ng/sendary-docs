@@ -8,6 +8,7 @@ It ships with:
 - **SEO & AI discovery**: Automatic `sitemap.xml` and `llms.txt` generation
 - **Responsive UI & theming**: Light/dark themes (no Sass required), mobile navigation drawer, and scroll-synced table of contents
 - **Optional blog**: Local Markdown/MDX posts out of the box, or plug in any CMS via a custom `provider`
+- **Internationalization (i18n)**: Native `@sendary/i18n` integration with fallback docs, per-locale search indexes, and a language selector
 
 ## Installation
 
@@ -120,52 +121,4 @@ yarn dev
   You do not need an `# H1` heading at the top of each `.mdx` file — `@sendary/docs` renders the page title automatically from your `docs.config.ts` sidebar entry.
 </Box>
 
-## CLI Usage
-
-```bash
-sendary-docs [dev|build|preview] [root] [options]
-```
-
-| Command   | Description                                  |
-| --------- | -------------------------------------------- |
-| `dev`     | Start the documentation dev server (default) |
-| `build`   | Build the static documentation site          |
-| `preview` | Preview the built static output              |
-
-### Flags
-
-| Flag                  | Description                               |
-| --------------------- | ----------------------------------------- |
-| `-c, --config <path>` | Explicit path to the config file          |
-| `-p, --port <port>`   | Server port                               |
-| `--host [host]`       | Specify hostname or expose on the network |
-| `--open`              | Open the browser on startup               |
-| `--outDir <dir>`      | Output directory for `build`              |
-| `--base <path>`       | Public base path                          |
-| `-h, --help`          | Show CLI help                             |
-| `-v, --version`       | Show CLI version                          |
-
-## Using as a Vite Plugin
-
-If you already maintain a `vite.config.ts` or want to compose additional Vite plugins, use `sendaryDocs()` directly:
-
-```ts [title="vite.config.ts"]
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import { sendaryDocs } from "@sendary/docs";
-
-export default defineConfig({
-  plugins: [react(), sendaryDocs()],
-});
-```
-
-`sendaryDocs()` accepts:
-
-| Option       | Type         | Description                                     |
-| ------------ | ------------ | ----------------------------------------------- |
-| `root`       | `string`     | Project root directory (defaults to `cwd`)      |
-| `configFile` | `string`     | Explicit path to `docs.config.ts`               |
-| `mode`       | `string`     | Vite mode used when loading config and `.env`   |
-| `config`     | `DocsConfig` | Pass config inline instead of loading from disk |
-
-Next, explore [Configuration](/sendary-docs/configuration) for the full `docs.config.ts` reference.
+Next, check [CLI & Vite Plugin](/sendary-docs/cli) for commands and plugin options, or explore [Configuration](/sendary-docs/configuration) for the full `docs.config.ts` reference.

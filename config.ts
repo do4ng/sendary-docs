@@ -2,6 +2,7 @@
 
 export interface Category {
   name: string;
+  dir?: string;
   posts: Post[];
   hidden?: boolean;
 }
@@ -83,14 +84,26 @@ const config: Config[] = [
     category: [
       {
         name: "Overview",
-        posts: [{ "getting-started": "Getting Started" }],
+        posts: [
+          { "getting-started": "Getting Started" },
+          { cli: "CLI & Vite Plugin" },
+        ],
       },
       {
         name: "Guide",
         posts: [
           { configuration: "Configuration" },
-          { "mdx-and-blog": "MDX & Blog" },
-          { customization: "Customization & Deployment" },
+          { mdx: "Markdown & MDX" },
+          { blog: "Blog" },
+          { "search-and-seo": "Search, Sitemap & llms.txt" },
+          { i18n: "Internationalization" },
+        ],
+      },
+      {
+        name: "Customization",
+        posts: [
+          { theming: "Theming & Layout" },
+          { deploy: "Deployment & Exports" },
         ],
       },
     ],
@@ -108,9 +121,20 @@ const config: Config[] = [
       {
         name: "Guide",
         posts: [
-          { configuration: "Configuration & Routing" },
-          { "client-api": "Client Hooks & Components" },
+          { routing: "Routing & Exclusions" },
+          { messages: "Translations & Messages" },
+          { "data-loaders": "Data Loaders & Core" },
+          { seo: "SEO & Sitemap" },
           { "docs-integration": "Using with @sendary/docs" },
+        ],
+      },
+      {
+        name: "API Reference",
+        dir: "api",
+        posts: [
+          { options: "Plugin Options" },
+          { "hooks-and-components": "Hooks & Components" },
+          { "shared-helpers": "Shared Helpers" },
         ],
       },
     ],

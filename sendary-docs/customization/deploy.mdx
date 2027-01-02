@@ -1,0 +1,37 @@
+Running `sendary-docs build` generates a pure static site inside `dist/` that can be deployed to any static hosting provider.
+
+## Static Build Output
+
+```text
+dist/
+├── assets/
+├── data/
+├── docs/
+├── index.html
+├── llms.txt
+├── search-index.json
+└── sitemap.xml
+```
+
+When `i18n` is enabled, additional localized directories (for example `dist/ko/...`) and per-locale search indexes (`search-index.ko.json`) are generated automatically.
+
+## Hosting Guides
+
+Deploy `dist/` to Vercel, Netlify, Cloudflare Pages, or GitHub Pages. For clean URLs on Vercel, add `vercel.json`:
+
+```json [title="vercel.json"]
+{
+  "cleanUrls": true
+}
+```
+
+See [Deploy](/docs/deploy) for host-specific configuration guides.
+
+## Package Exports
+
+| Entrypoint               | Purpose                                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@sendary/docs`          | `defineConfig`, `sendaryDocs`, `resolveDocsConfig`, `loadDocsConfig`, search/SEO APIs                                                                                   |
+| `@sendary/docs/client`   | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `Content`, `Header`, `DocsSearch`, `TableOfContents`, `ThemeSelector`, `LocaleSelector`, `TopProgressBar`, hooks |
+| `@sendary/docs/server`   | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, `getBlogIndexStaticProps`, `getBlogPostStaticParams`, `getBlogPostStaticProps`         |
+| `@sendary/docs/styles/*` | Built-in stylesheets (`global.css`, `style.css`, `vars.css`, etc.)                                                                                                      |

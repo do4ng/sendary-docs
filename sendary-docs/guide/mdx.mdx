@@ -9,7 +9,7 @@ For each post in a section, `@sendary/docs` looks for source files in this order
 3. `<root>/<directory>/<slug>.mdx`
 4. `<root>/<directory>/<slug>.md`
 
-Category directory names are lowercased (`"Getting Started"` → `getting started`).
+Category directory names are lowercased (`"Getting Started"` → `getting started`). When `i18n` is enabled, `@sendary/docs` checks `locales/<locale>/<directory>/...` first and falls back to the default locale when `fallbackToDefault` is `true`.
 
 ## Built-in MDX Components
 
@@ -133,89 +133,3 @@ export const components = {
   ),
 };
 ```
-
-## Blog Support
-
-Blog routes (`/blog` and `/blog/[slug]`) are **disabled by default**. When disabled, `@sendary/docs` ignores the built-in blog pages so no `/blog` HTML is generated.
-
-### Local Markdown / MDX Blog
-
-Set `blog: true` or pass an options object to load `.md` / `.mdx` posts from `<root>/blog` (or a custom `blog.dir`):
-
-```ts [title="docs.config.ts"]
-export default defineConfig({
-  name: "My Project",
-  sections: [],
-  blog: {
-    enabled: true,
-    dir: "blog",
-    title: "Blog",
-    description: "Release notes and updates.",
-    searchPlaceholder: "Filter posts...",
-    defaultAuthor: { name: "Maintainer", role: "Core Team" },
-  },
-});
-```
-
-Supported frontmatter fields (parsed via `sendary/content`):
-
-```mdx [title="blog/hello-world.mdx"]
----
-title: Hello World
-description: Our first blog post powered by @sendary/docs.
-date: 2026-12-31
-category: Release
-tags: [release, docs]
-author: do4ng
-readTime: 3 min read
-pinned: false
----
-
-Welcome to our blog!
-```
-
-Posts are automatically sorted by `pinned` (first), numeric `position` (ascending), `updatedAt` (descending), and `date` (descending). Previous/next navigation links are generated automatically.
-
-### Custom Blog Provider (CMS / Supabase)
-
-To load blog posts from an external CMS instead of local files, supply a `provider` implementing `listPosts()` and `getPost(slug)`:
-
-```ts [title="docs.config.ts"]
-import { defineConfig } from "@sendary/docs";
-import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
-
-export default defineConfig({
-  name: "My Project",
-  sections: [],
-  blog: {
-    enabled: true,
-    title: "Blog",
-    description: "Release notes and updates.",
-    defaultAuthor: { name: "do4ng", role: "Maintainer" },
-    provider: {
-      listPosts: fetchBlogPosts,
-      getPost: fetchBlogPostDetail,
-    },
-  },
-});
-```
-
-The `BlogProvider` contract:
-
-```ts
-interface BlogProvider {
-  listPosts: () => Promise<BlogPost[]> | BlogPost[];
-  getPost: (slug: string) => Promise<BlogPostDetail> | BlogPostDetail;
-}
-
-interface BlogPostDetail {
-  post: BlogPost | null;
-  content: string | null; // Raw Markdown/MDX compiled on the server
-  previousPost: BlogPost | null;
-  nextPost: BlogPost | null;
-}
-```
-
-<Box type="tip">
-  This documentation site (`sendary.vercel.app`) uses `@sendary/docs` with a custom Supabase `provider` to publish blog posts while keeping documentation pages in Git.
-</Box>

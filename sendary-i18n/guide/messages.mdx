@@ -1,0 +1,48 @@
+`@sendary/i18n` supports JSON translation files loaded from disk, inline dictionaries in `vite.config.ts`, or a combination of both.
+
+## Message Directory
+
+Set `messagesDir` (relative to the Vite root or an absolute path) to load `<locale>.json` files automatically:
+
+```json [title="messages/en.json"]
+{
+  "home": {
+    "greeting": "Hello, {name}!",
+    "items": "Showing {count} of {total} items."
+  }
+}
+```
+
+Nested objects are queried using dot-notation keys such as `t("home.greeting")`. Direct flat keys matching the full string are checked first.
+
+## Merging JSON Files with Inline Messages
+
+When both `messagesDir` and `messages` are configured, `@sendary/i18n` loads `<messagesDir>/<locale>.json` first and deep-merges `messages[locale]` on top:
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  messagesDir: "messages",
+  messages: {
+    en: { home: { greeting: "Welcome to {name}!" } },
+  },
+});
+```
+
+## Interpolation & Fallback
+
+- Placeholders matching `{key}` are replaced with matching entries from the `params` object passed to `t(key, params)`.
+- Unmatched placeholders remain intact in the output string; `null` or `undefined` values resolve to an empty string.
+- If a key is missing in the active locale, `@sendary/i18n` falls back to `defaultLocale`.
+- If a key is missing in both locales, `t()` returns the full lookup key so missing translations are easy to spot.
+
+## Dev Server Hot Reload
+
+When `messagesDir` exists on disk, `sendaryI18n()` watches it during `vite dev`. Adding, editing, or deleting any `.json` file inside `messagesDir`:
+
+1. Reloads and re-merges the translation dictionaries.
+2. Invalidates the `$sendary-i18n-config` virtual module.
+3. Sends a Vite `full-reload` event to refresh the browser automatically.
+
+Parse errors in JSON files are logged clearly through Vite's logger without crashing the dev server.

@@ -224,15 +224,28 @@ export default defineConfig({
               {
                 name: "개요",
                 dir: "overview",
-                posts: [{ "getting-started": "시작하기" }],
+                posts: [
+                  { "getting-started": "시작하기" },
+                  { cli: "CLI 및 Vite 플러그인" },
+                ],
               },
               {
                 name: "가이드",
                 dir: "guide",
                 posts: [
                   { configuration: "설정" },
-                  { "mdx-and-blog": "MDX & 블로그" },
-                  { customization: "커스터마이징 & 배포" },
+                  { mdx: "Markdown & MDX" },
+                  { blog: "블로그" },
+                  { "search-and-seo": "검색, 사이트맵 및 llms.txt" },
+                  { i18n: "다국어" },
+                ],
+              },
+              {
+                name: "커스터마이징",
+                dir: "customization",
+                posts: [
+                  { theming: "테마 및 레이아웃" },
+                  { deploy: "배포 및 Exports" },
                 ],
               },
             ],
@@ -252,9 +265,20 @@ export default defineConfig({
                 name: "가이드",
                 dir: "guide",
                 posts: [
-                  { configuration: "설정 및 라우팅" },
-                  { "client-api": "클라이언트 훅과 컴포넌트" },
+                  { routing: "라우팅 및 제외 규칙" },
+                  { messages: "번역 사전 및 메시지" },
+                  { "data-loaders": "데이터 로더 및 코어 연동" },
+                  { seo: "SEO 및 사이트맵" },
                   { "docs-integration": "@sendary/docs 연동" },
+                ],
+              },
+              {
+                name: "API 레퍼런스",
+                dir: "api",
+                posts: [
+                  { options: "플러그인 옵션" },
+                  { "hooks-and-components": "훅 및 컴포넌트" },
+                  { "shared-helpers": "공용 헬퍼" },
                 ],
               },
             ],

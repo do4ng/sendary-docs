@@ -1,0 +1,51 @@
+`sendaryI18n()` 또는 `sendary({ i18n })`으로 다국어를 활성화하면 Sendary가 HTML 속성, `hreflang` 대체 링크, 다국어 사이트맵 항목을 자동으로 생성합니다.
+
+## HTML lang 및 dir 속성
+
+사전 렌더링되는 각 HTML 페이지에 다음 속성이 자동 적용됩니다:
+
+- `lang`: `htmlLangs[locale] ?? locale` (예: `{ ko: "ko-KR" }`)
+- `dir`: `dirs[locale]`이 지정된 경우 적용 (예: `{ ar: "rtl" }`)
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko", "ar"],
+  htmlLangs: { en: "en", ko: "ko-KR", ar: "ar" },
+  dirs: { ar: "rtl" },
+  site: "https://example.com",
+});
+```
+
+## hreflang 대체 링크
+
+`hreflang`이 `true`(기본값)이고 `site`가 설정되면(`sendaryI18n({ site })` 또는 `sendary({ site })`), 모든 로케일과 `x-default`에 대한 `<link rel="alternate" hreflang="..." href="..." />` 태그를 주입합니다:
+
+```html
+<link rel="alternate" hreflang="en" href="https://example.com/about" />
+<link rel="alternate" hreflang="ko-KR" href="https://example.com/ko/about" />
+<link rel="alternate" hreflang="x-default" href="https://example.com/about" />
+```
+
+`exclude`와 일치하는 라우트는 대체 링크 주입에서 제외됩니다.
+
+## 사이트맵 대체 링크
+
+사이트맵 생성이 활성화되면(`site` 설정 시) `sitemap.xml`에 각 라우트의 모든 로케일 버전을 가리키는 `xhtml:link` 항목이 자동으로 포함됩니다.
+
+## 클라이언트 사이드 속성 동기화
+
+클라이언트 내비게이션으로 언어를 전환할 때 `document.documentElement.lang`과 `dir` 속성이 동기화되도록 루트 `_layout.tsx`에 `<I18nHtmlSync />`를 배치하세요:
+
+```tsx [title="pages/_layout.tsx"]
+import { I18nHtmlSync } from "@sendary/i18n/client";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <I18nHtmlSync />
+      {children}
+    </>
+  );
+}
+```

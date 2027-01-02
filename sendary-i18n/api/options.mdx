@@ -1,0 +1,40 @@
+`sendaryI18n(options)` accepts an `I18nPluginOptions` object and returns a Vite plugin with `enforce: "pre"`.
+
+## I18nPluginOptions
+
+| Option                | Type                                | Default            | Description                                                                                     |
+| --------------------- | ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| `defaultLocale`       | `string`                            | _required_         | Primary locale code (for example `"en"`). Always included in the resolved `locales` list        |
+| `locales`             | `string[]`                          | _required_         | All supported locale codes (for example `["en", "ko", "ja"]`)                                   |
+| `prefixDefaultLocale` | `boolean`                           | `false`            | When `true`, prefixes default locale routes with `/<defaultLocale>`                             |
+| `exclude`             | `Array<string \| RegExp>`           | `[]`               | Route prefixes or regular expressions excluded from locale expansion and `hreflang` alternates  |
+| `labels`              | `Record<string, string>`            | Uppercase code     | Display labels rendered by `LocaleSwitcher` (for example `{ en: "English", ko: "한국어" }`)     |
+| `htmlLangs`           | `Record<string, string>`            | Locale code        | Maps locale codes to `<html lang="...">` and `hreflang` values (for example `{ ko: "ko-KR" }`)  |
+| `dirs`                | `Record<string, "ltr" \| "rtl">`    | `"ltr"`            | Text direction applied to `<html dir="...">` (for example `{ ar: "rtl" }`)                      |
+| `hreflang`            | `boolean`                           | `true`             | Emit `<link rel="alternate" hreflang="..." />` tags and `x-default` when `site` is configured   |
+| `site`                | `string`                            | `BaseConfig.site`  | Canonical site origin used for absolute `hreflang` links (trailing slashes are stripped)        |
+| `storageKey`          | `string`                            | `"sendary:locale"` | `localStorage` key written when switching locales via `switchLocale()` or `LocaleSwitcher`      |
+| `messagesDir`         | `string`                            | —                  | Directory containing `<locale>.json` files, resolved relative to the Vite root or absolute path |
+| `messages`            | `Record<string, MessageDictionary>` | `{}`               | Inline per-locale dictionaries deep-merged on top of files loaded from `messagesDir`            |
+
+## Automatic Vite Integration
+
+During Vite's `config` hook, `sendaryI18n()`:
+
+- Attaches the resolved `SendaryI18nConfig` so `sendary()` picks it up automatically.
+- Adds `@sendary/i18n`, `@sendary/i18n/client`, and `$sendary-i18n-config` to `optimizeDeps.exclude`.
+- Adds `@sendary/i18n` to `ssr.noExternal` (when `ssr.noExternal` is not already `true`).
+- Exposes the serialized client configuration through the virtual module `$sendary-i18n-config`.
+
+<Box type="info">
+  Only need routing and SEO without messages or React hooks? Pass `SendaryI18nConfig` directly to `sendary({ i18n })` — see [Data Loaders & Core](/sendary-i18n/data-loaders).
+</Box>
+
+## Package Exports
+
+| Entrypoint               | Purpose                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `@sendary/i18n`          | `sendaryI18n`, runtime config getters, shared helpers, and TypeScript types              |
+| `@sendary/i18n/client`   | `useLocale`, `useTranslations`, `useI18n`, `LocaleLink`, `LocaleSwitcher`, `I18nHtmlSync` |
+| `@sendary/i18n/shared`   | Pure isomorphic routing, message, and SEO helpers (zero virtual module deps)             |
+| `@sendary/i18n/env.d.ts` | Virtual module declaration for `$sendary-i18n-config`                                    |

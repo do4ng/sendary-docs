@@ -1,0 +1,129 @@
+`@sendary/i18n/client`에서 React 훅과 UI 컴포넌트를 import합니다. 모든 훅은 `sendary/router`의 현재 URL에서 활성 로케일을 계산하며, 클라이언트에서 Vite의 `base` 경로를 자동으로 제거합니다.
+
+## 훅
+
+### useLocale
+
+현재 pathname에 해당하는 활성 로케일 코드를 반환합니다(일치하는 접두사가 없으면 `defaultLocale` 반환):
+
+```tsx
+import { useLocale } from "@sendary/i18n/client";
+
+export function LocaleBadge() {
+  const locale = useLocale();
+  return <span>{locale.toUpperCase()}</span>;
+}
+```
+
+### useTranslations
+
+선택적 네임스페이스 접두사가 지정된 메모이제이션 번역 함수 `t(key, params?)`를 반환합니다. `{param}` 보간과 `defaultLocale` 자동 폴백을 지원합니다:
+
+```tsx
+import { useTranslations } from "@sendary/i18n/client";
+
+export function Hero() {
+  const t = useTranslations("home");
+
+  return (
+    <section>
+      <h1>{t("title", { name: "Sendary" })}</h1>
+      <p>{t("subtitle")}</p>
+    </section>
+  );
+}
+```
+
+### useI18n
+
+메타데이터, 번역 함수, 경로 헬퍼, 명령형 언어 전환 함수를 모두 담은 `I18nContextValue` 객체를 반환합니다:
+
+```tsx
+import { useI18n } from "@sendary/i18n/client";
+
+export function LanguageButton() {
+  const { locale, barePathname, switchLocale } = useI18n();
+  const next = locale === "en" ? "ko" : "en";
+
+  return (
+    <button onClick={() => switchLocale(next)}>
+      {barePathname} → {next}
+    </button>
+  );
+}
+```
+
+| 속성                  | 타입                                                  | 설명                                                        |
+| --------------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| `locale`              | `string`                                              | 현재 활성 로케일 코드                                       |
+| `defaultLocale`       | `string`                                              | 설정된 기본 로케일 코드                                     |
+| `locales`             | `string[]`                                            | 설정된 모든 로케일 코드 목록                                |
+| `labels`              | `Record<string, string>`                              | 로케일별 표시 이름 맵                                       |
+| `htmlLang`            | `string`                                              | 활성 로케일의 해석된 `<html lang>` 값                       |
+| `dir`                 | `"ltr" \| "rtl"`                                      | 활성 로케일의 텍스트 방향                                   |
+| `pathname`            | `string`                                              | Vite `base`가 제거된 현재 pathname                          |
+| `barePathname`        | `string`                                              | Vite `base`와 로케일 접두사가 모두 제거된 pathname          |
+| `t`                   | `(key: string, params?: TranslationParams) => string` | 번역 함수(네임스페이스 없음)                                |
+| `localizePath`        | `(href: string, targetLocale?: string) => string`     | `href`를 `targetLocale`(기본값: 현재 로케일) 경로로 변환    |
+| `getSwitchLocalePath` | `(targetLocale: string) => string`                    | 쿼리·해시를 유지한 채 `targetLocale`로 전환된 현재 URL 반환 |
+| `switchLocale`        | `(targetLocale: string) => Promise<void> \| void`     | `localStorage`에 저장한 뒤 `router.push()`로 전환           |
+
+## 컴포넌트
+
+### LocaleLink
+
+`sendary/Link`를 감싸 내부 경로에 활성 로케일(또는 명시적인 `locale` prop) 접두사를 자동으로 붙입니다:
+
+```tsx
+import { LocaleLink } from "@sendary/i18n/client";
+
+export function Nav() {
+  return (
+    <nav>
+      <LocaleLink href="/about">About</LocaleLink>
+      <LocaleLink href="/about" locale="ko">소개 (KO)</LocaleLink>
+    </nav>
+  );
+}
+```
+
+`className`, `prefetch`, `onClick` 등 `sendary/Link`의 나머지 props는 그대로 전달됩니다.
+
+### LocaleSwitcher
+
+현재 pathname, 쿼리 문자열, 해시를 유지하면서 모든 로케일로 이동할 수 있는 접근 가능한 `<nav>` 링크 목록을 렌더링합니다. 활성 링크에는 `aria-current="true"`, `hrefLang`, `activeClassName`이 적용되며 클릭 시 선택한 로케일을 `localStorage[storageKey]`에 저장합니다.
+
+```tsx
+import { LocaleSwitcher } from "@sendary/i18n/client";
+
+<LocaleSwitcher
+  className="lang-nav"
+  itemClassName="lang-item"
+  activeClassName="is-active"
+  ariaLabel="언어 선택"
+/>
+```
+
+| Prop              | 타입     | 기본값                           | 설명                                  |
+| ----------------- | -------- | -------------------------------- | ------------------------------------- |
+| `className`       | `string` | `"sendary-locale-switcher"`      | 감싸는 `<nav>` 요소의 클래스 이름     |
+| `itemClassName`   | `string` | `"sendary-locale-switcher-item"` | 각 로케일 `<Link>` 요소의 클래스 이름 |
+| `activeClassName` | `string` | `"active"`                       | 활성 로케일에 추가할 클래스 이름      |
+| `ariaLabel`       | `string` | `"Select language"`              | `<nav>` 요소의 접근성 레이블          |
+
+### I18nHtmlSync
+
+`null`을 반환하며, 클라이언트 사이드 내비게이션으로 활성 로케일이 바뀔 때마다 `document.documentElement.lang`(및 `dirs` 설정 시 `dir`)을 동기화합니다. 루트 `_layout.tsx`에 한 번 배치하세요.
+
+```tsx
+import { I18nHtmlSync } from "@sendary/i18n/client";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <I18nHtmlSync />
+      {children}
+    </>
+  );
+}
+```

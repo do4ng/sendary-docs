@@ -1,0 +1,83 @@
+Blog routes (`/blog` and `/blog/[slug]`) are **disabled by default**. When disabled, `@sendary/docs` skips the built-in blog pages so no `/blog` HTML is generated.
+
+## Local Markdown / MDX Blog
+
+Set `blog: true` or pass an options object to load `.md` / `.mdx` posts from `<root>/blog` (or a custom `blog.dir`):
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    dir: "blog",
+    title: "Blog",
+    description: "Release notes and updates.",
+    searchPlaceholder: "Filter posts...",
+    defaultAuthor: { name: "Maintainer", role: "Core Team" },
+  },
+});
+```
+
+Supported frontmatter fields (parsed via `sendary/content`):
+
+```mdx [title="blog/hello-world.mdx"]
+---
+title: Hello World
+description: Our first blog post powered by @sendary/docs.
+date: 2026-12-31
+category: Release
+tags: [release, docs]
+author: do4ng
+readTime: 3 min read
+pinned: false
+---
+
+Welcome to our blog!
+```
+
+Posts are automatically sorted by `pinned` (first), numeric `position` (ascending), `updatedAt` (descending), and `date` (descending). Previous/next navigation links are generated automatically.
+
+## Custom Blog Provider
+
+To load blog posts from an external CMS (such as Supabase, Contentful, or a REST API) instead of local files, supply a `provider` implementing `listPosts()` and `getPost(slug)`:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
+
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    title: "Blog",
+    description: "Release notes and updates.",
+    defaultAuthor: { name: "do4ng", role: "Maintainer" },
+    provider: {
+      listPosts: fetchBlogPosts,
+      getPost: fetchBlogPostDetail,
+    },
+  },
+});
+```
+
+The `BlogProvider` contract:
+
+```ts
+interface BlogProvider {
+  listPosts: () => Promise<BlogPost[]> | BlogPost[];
+  getPost: (slug: string) => Promise<BlogPostDetail> | BlogPostDetail;
+}
+
+interface BlogPostDetail {
+  post: BlogPost | null;
+  content: string | null; // Raw Markdown/MDX compiled on the server
+  previousPost: BlogPost | null;
+  nextPost: BlogPost | null;
+}
+```
+
+<Box type="tip">
+  This documentation site (`sendary.vercel.app`) uses `@sendary/docs` with a custom Supabase `provider` to publish blog posts while keeping documentation pages in Git.
+</Box>

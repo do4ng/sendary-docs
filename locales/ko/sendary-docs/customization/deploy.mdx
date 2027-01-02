@@ -1,0 +1,37 @@
+`sendary-docs build` 실행 시 `dist/`에 순수 정적 사이트가 생성되며 모든 정적 호스팅 플랫폼에 바로 배포할 수 있습니다.
+
+## 정적 빌드 출력
+
+```text
+dist/
+├── assets/
+├── data/
+├── docs/
+├── index.html
+├── llms.txt
+├── search-index.json
+└── sitemap.xml
+```
+
+`i18n`이 활성화된 경우 추가 로케일 디렉토리(예: `dist/ko/...`)와 로케일별 검색 인덱스(`search-index.ko.json`)도 자동으로 생성됩니다.
+
+## 호스팅 가이드
+
+Vercel, Netlify, Cloudflare Pages, GitHub Pages 어디에나 배포할 수 있습니다. Vercel에서 깔끔한 URL을 사용하려면 `vercel.json`을 추가하세요:
+
+```json [title="vercel.json"]
+{
+  "cleanUrls": true
+}
+```
+
+자세한 호스트별 설정은 [배포](/ko/docs/deploy)를 참고하세요.
+
+## 패키지 Exports
+
+| 엔트리포인트             | 용도                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `@sendary/docs`          | `defineConfig`, `sendaryDocs`, `resolveDocsConfig`, `loadDocsConfig`, 검색/SEO API                                        |
+| `@sendary/docs/client`   | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `LocaleSelector`, `useDocsLocale` 등        |
+| `@sendary/docs/server`   | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, 블로그 로더                                |
+| `@sendary/docs/styles/*` | 내장 스타일시트 (`global.css`, `style.css`, `vars.css` 등)                                                                |

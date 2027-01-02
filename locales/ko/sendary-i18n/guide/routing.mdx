@@ -1,0 +1,51 @@
+Sendary는 각 페이지 모듈을 esbuild로 **한 번만** 컴파일하고 빌드 시점에 설정된 모든 로케일로 라우트를 확장합니다. `pages/en/`, `pages/ko/`처럼 파일을 복제할 필요가 없습니다.
+
+## 로케일 설정
+
+`defaultLocale`은 기본 로케일을 지정하며, `locales` 배열에서 생략하더라도 해석된 목록의 첫 번째 항목에 항상 포함됩니다:
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko", "ja"],
+  prefixDefaultLocale: false,
+});
+```
+
+## 기본 로케일 접두사 설정
+
+`prefixDefaultLocale`로 기본 로케일을 루트 경로에 둘지 `/<defaultLocale>` 아래에 둘지 결정합니다:
+
+| 원본 파일         | `prefixDefaultLocale: false` (기본값) | `prefixDefaultLocale: true` |
+| ----------------- | ------------------------------------- | --------------------------- |
+| `pages/index.tsx` | `/` 및 `/ko`                          | `/en` 및 `/ko`              |
+| `pages/about.tsx` | `/about` 및 `/ko/about`               | `/en/about` 및 `/ko/about`  |
+
+## 라우트 제외 규칙
+
+관리자 페이지, 인증 콜백, API 경로처럼 로케일 접두사가 필요 없는 라우트는 `exclude`로 제외할 수 있습니다:
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko"],
+  exclude: ["/admin", "/api", /^\/internal\//],
+});
+```
+
+- 문자열 패턴은 정확히 일치하는 경로(`/admin`)와 하위 경로(`/admin/users`) 모두와 매칭됩니다.
+- 정규식은 정규화된 pathname에 대해 검사합니다.
+- 제외된 라우트는 `hreflang` 대체 링크 생성에서도 건너뜁니다.
+
+## 변환하지 않는 경로
+
+`localizePath()`는 다음 링크들을 그대로 유지합니다:
+
+- 외부 URL (`http://`, `https://`, `mailto:`, `//`)
+- 해시 전용 링크 (`#section`)
+- 쿼리 전용 링크 (`?tab=2`)
+- 정적 파일 확장자로 끝나는 경로 (`.png`, `.svg`, `.xml`, `.json` 등)
+
+## Vite Base 경로
+
+모든 클라이언트 훅(`useLocale`, `useI18n`)과 컴포넌트(`LocaleLink`, `LocaleSwitcher`)는 현재 URL을 읽을 때 Vite에 설정된 `base` 접두사를 자동으로 제거하고 내비게이션 시에도 올바르게 유지합니다.

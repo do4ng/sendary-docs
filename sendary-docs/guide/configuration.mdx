@@ -8,30 +8,30 @@ Wrap your configuration object with `defineConfig()` for full TypeScript autocom
 
 ## Full Reference
 
-| Option        | Type                                              | Default                                       | Description                                                                                 |
-| ------------- | ------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `name`        | `string`                                          | _required_                                    | Brand name shown in the header and browser title                                            |
-| `badge`       | `string`                                          | —                                             | Small badge displayed next to the brand name                                                |
-| `description` | `string`                                          | `""`                                          | Site description used in metadata and `llms.txt`                                            |
-| `url`         | `string`                                          | `""`                                          | Canonical production URL without a trailing slash                                           |
-| `lang`        | `string`                                          | `"en"`                                        | HTML `lang` attribute                                                                       |
-| `github`      | `string`                                          | —                                             | Repository URL used in header and feedback links                                            |
-| `changelog`   | `{ label: string; href: string }`                 | —                                             | Optional changelog shortcut in the header                                                   |
-| `title`       | `{ default?: string; template?: string }`         | `{ default: name, template: "%s - " + name }` | Browser `<title>` defaults and template (`%s` is replaced with the page title)              |
-| `head`        | `string[]`                                        | `[]`                                          | Extra raw HTML tags injected into `<head>`                                                  |
-| `home`        | `DocsHomeConfig`                                  | `{ heading: name, description, actions: [] }` | Home page heading, description, CTA actions, command, and optional local/remote `readme`    |
-| `nav`         | `DocsNavItem[]`                                   | Derived from `sections`                       | Top navigation links and popover menus                                                      |
-| `sections`    | `DocsSectionConfig[]`                             | _required_                                    | Documentation sections and sidebar categories                                               |
-| `blog`        | `boolean \| DocsBlogConfig`                       | `false`                                       | Enable local Markdown/MDX blog or plug in a custom `provider`                               |
-| `examples`    | `string[]`                                        | `[]`                                          | Extra Markdown lines appended to generated `llms.txt`                                       |
-| `search`      | `boolean`                                         | `true`                                        | Generate `/search-index.json` and enable the BM25 search modal (`Ctrl/Cmd + K`)             |
-| `sitemap`     | `boolean`                                         | `true` _(when `url` is set)_                  | Generate `sitemap.xml` during build                                                         |
-| `llms`        | `boolean`                                         | `true`                                        | Generate `llms.txt` during build                                                            |
-| `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, extra `remarkPlugins`/`rehypePlugins`, and custom `components` module    |
-| `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | Default color mode (`"dark" \| "white"`), extra CSS files, and optional `layoutSlot`        |
-| `i18n`        | `DocsI18nConfig`                                  | —                                             | Internationalization powered by `@sendary/i18n` ([Using with @sendary/docs](/sendary-i18n/docs-integration)) |
-| `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | Extra options forwarded to the `sendary()` Vite plugin (see [Options](/docs/options))       |
-| `vite`        | `ViteUserConfig`                                  | —                                             | Extra Vite configuration merged when running via the CLI                                    |
+| Option        | Type                                              | Default                                       | Description                                                                                     |
+| ------------- | ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `name`        | `string`                                          | _required_                                    | Brand name shown in the header and browser title                                                |
+| `badge`       | `string`                                          | —                                             | Small badge displayed next to the brand name                                                    |
+| `description` | `string`                                          | `""`                                          | Site description used in metadata and `llms.txt`                                                |
+| `url`         | `string`                                          | `""`                                          | Canonical production URL without a trailing slash                                               |
+| `lang`        | `string`                                          | `"en"`                                        | HTML `lang` attribute                                                                           |
+| `github`      | `string`                                          | —                                             | Repository URL used in header and feedback links                                                |
+| `changelog`   | `{ label: string; href: string }`                 | —                                             | Optional changelog shortcut in the header                                                       |
+| `title`       | `{ default?: string; template?: string }`         | `{ default: name, template: "%s - " + name }` | Browser `<title>` defaults and template (`%s` is replaced with the page title)                  |
+| `head`        | `string[]`                                        | `[]`                                          | Extra raw HTML tags injected into `<head>`                                                      |
+| `home`        | `DocsHomeConfig`                                  | `{ heading: name, description, actions: [] }` | Home page heading, description, CTA actions, command, and optional local/remote `readme`        |
+| `nav`         | `DocsNavItem[]`                                   | Derived from `sections`                       | Top navigation links and popover menus                                                          |
+| `sections`    | `DocsSectionConfig[]`                             | _required_                                    | Documentation sections and sidebar categories                                                   |
+| `blog`        | `boolean \| DocsBlogConfig`                       | `false`                                       | Enable local Markdown/MDX blog or plug in a custom `provider` (see [Blog](/sendary-docs/blog))  |
+| `examples`    | `string[]`                                        | `[]`                                          | Extra Markdown lines appended to generated `llms.txt`                                           |
+| `search`      | `boolean`                                         | `true`                                        | Generate `/search-index.json` and enable BM25 search ([Search & SEO](/sendary-docs/search-and-seo)) |
+| `sitemap`     | `boolean`                                         | `true` _(when `url` is set)_                  | Generate `sitemap.xml` during build                                                             |
+| `llms`        | `boolean`                                         | `true`                                        | Generate `llms.txt` during build                                                                |
+| `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, remark/rehype plugins, custom `components` ([Markdown & MDX](/sendary-docs/mdx)) |
+| `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | Color mode, extra CSS, optional `layoutSlot` ([Theming & Layout](/sendary-docs/theming))        |
+| `i18n`        | `DocsI18nConfig`                                  | —                                             | Native `@sendary/i18n` setup ([Internationalization](/sendary-docs/i18n))                       |
+| `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | Extra options forwarded to `sendary()` (see [Options](/docs/options))                           |
+| `vite`        | `ViteUserConfig`                                  | —                                             | Extra Vite configuration merged when running via the CLI                                        |
 
 ## Sections & Categories
 
@@ -76,12 +76,11 @@ sections: [
 - `categories` and `category` are interchangeable aliases.
 - Post entries accept either `{ [slug]: "Title" }` or `{ slug: "slug", title: "Title" }`.
 - `directory` defaults to `section.title.toLowerCase()`.
+- `dir` on a category overrides the folder name on disk (useful when `name` is translated).
 - `showInSwitcher` controls whether the section appears in the left sidebar section switcher (defaults to `false` when `title` is `"changelog"`).
 - `hidden: true` collapses a category by default unless the active page belongs to it.
 
-## Home Page & Navigation
-
-### Home Page (home)
+## Home Page (home)
 
 Configure the landing hero and an optional README rendered directly below it. `readme` supports both remote `http(s)://` URLs and local file paths relative to your project root:
 
@@ -98,7 +97,7 @@ home: {
 }
 ```
 
-### Top Navigation (nav)
+## Top Navigation (nav)
 
 By default, navigation links are generated from every section where `showInSwitcher` is `true`. Override `nav` to configure custom links and dropdown popovers:
 
@@ -125,14 +124,6 @@ nav: [
   },
 ]
 ```
-
-## Built-in Search, Sitemap & llms.txt
-
-All three features are generated automatically from your `sections` (and `blog` when enabled):
-
-- **BM25 Search (`search: true`)**: Builds a compact inverted index served dynamically at `/search-index.json` in dev and emitted to `<outDir>/search-index.json` on build. Supports exact, camelCase sub-token, prefix, and fuzzy typo matching.
-- **Sitemap (`sitemap: true`)**: Emits `<outDir>/sitemap.xml` when `url` is configured, listing all docs and blog routes.
-- **`llms.txt` (`llms: true`)**: Emits `<outDir>/llms.txt` with your site title, description, links to every docs/blog page, and any custom lines in `examples`.
 
 <Box type="info">
   Server-only options such as `blog.provider`, `mdx.remarkPlugins`, `home.readme`, `sendary`, and `vite` are automatically stripped before serializing the client config into `$sendary-docs-config`.

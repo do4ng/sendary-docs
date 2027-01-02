@@ -8,30 +8,30 @@
 
 ## 전체 옵션 레퍼런스
 
-| 옵션          | 타입                                              | 기본값                                        | 설명                                                                          |
-| ------------- | ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
-| `name`        | `string`                                          | *필수*                                        | 헤더와 브라우저 제목에 표시되는 브랜드 이름                                   |
-| `badge`       | `string`                                          | —                                             | 브랜드 이름 옆에 표시되는 작은 배지                                           |
-| `description` | `string`                                          | `""`                                          | 메타데이터와 `llms.txt`에 사용되는 사이트 설명                                |
-| `url`         | `string`                                          | `""`                                          | 끝 슬래시 없는 프로덕션 Canonical URL                                         |
-| `lang`        | `string`                                          | `"en"`                                        | HTML `lang` 속성                                                              |
-| `github`      | `string`                                          | —                                             | 헤더 및 피드백 링크에 사용되는 저장소 URL                                     |
-| `changelog`   | `{ label: string; href: string }`                 | —                                             | 헤더의 선택적 변경 로그 바로가기                                              |
-| `title`       | `{ default?: string; template?: string }`         | `{ default: name, template: "%s - " + name }` | 브라우저 `<title>` 기본값 및 템플릿 (`%s`가 페이지 제목으로 치환)             |
-| `head`        | `string[]`                                        | `[]`                                          | `<head>`에 주입할 추가 원시 HTML 태그                                         |
-| `home`        | `DocsHomeConfig`                                  | `{ heading: name, description, actions: [] }` | 홈 페이지 제목, 설명, CTA 버튼, 명령어, 선택적 `readme`                       |
-| `nav`         | `DocsNavItem[]`                                   | `sections`에서 자동 생성                      | 상단 내비게이션 링크 및 팝오버 메뉴                                           |
-| `sections`    | `DocsSectionConfig[]`                             | *필수*                                        | 문서 섹션 및 사이드바 카테고리                                                |
-| `blog`        | `boolean \| DocsBlogConfig`                       | `false`                                       | 로컬 Markdown/MDX 블로그 활성화 또는 커스텀 `provider` 연결                   |
-| `examples`    | `string[]`                                        | `[]`                                          | 생성되는 `llms.txt`에 추가할 Markdown 항목                                    |
-| `search`      | `boolean`                                         | `true`                                        | `/search-index.json` 생성 및 BM25 검색 모달(`Ctrl/Cmd + K`) 활성화            |
-| `sitemap`     | `boolean \| undefined`                            | `true` *(`url` 설정 시)*                      | 빌드 시 `sitemap.xml` 생성                                                    |
-| `llms`        | `boolean`                                         | `true`                                        | 빌드 시 `llms.txt` 생성                                                       |
-| `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, 추가 remark/rehype 플러그인, 커스텀 `components` 모듈      |
-| `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | 기본 색상 모드(`"dark" \| "white"`), 추가 CSS, 선택적 `layoutSlot`            |
-| `i18n`        | `DocsI18nConfig`                                  | —                                             | `@sendary/i18n` 기반 다국어 설정 ([@sendary/docs 연동](/ko/sendary-i18n/docs-integration)) |
-| `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | `sendary()` Vite 플러그인으로 전달할 추가 옵션 ([옵션](/ko/docs/options))     |
-| `vite`        | `ViteUserConfig`                                  | —                                             | CLI 실행 시 병합할 추가 Vite 설정                                             |
+| 옵션          | 타입                                              | 기본값                                        | 설명                                                                                          |
+| ------------- | ------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `name`        | `string`                                          | *필수*                                        | 헤더와 브라우저 제목에 표시되는 브랜드 이름                                                   |
+| `badge`       | `string`                                          | —                                             | 브랜드 이름 옆에 표시되는 작은 배지                                                           |
+| `description` | `string`                                          | `""`                                          | 메타데이터와 `llms.txt`에 사용되는 사이트 설명                                                |
+| `url`         | `string`                                          | `""`                                          | 끝 슬래시 없는 프로덕션 Canonical URL                                                         |
+| `lang`        | `string`                                          | `"en"`                                        | HTML `lang` 속성                                                                              |
+| `github`      | `string`                                          | —                                             | 헤더 및 피드백 링크에 사용되는 저장소 URL                                                     |
+| `changelog`   | `{ label: string; href: string }`                 | —                                             | 헤더의 선택적 변경 로그 바로가기                                                              |
+| `title`       | `{ default?: string; template?: string }`         | `{ default: name, template: "%s - " + name }` | 브라우저 `<title>` 기본값 및 템플릿 (`%s`가 페이지 제목으로 치환)                             |
+| `head`        | `string[]`                                        | `[]`                                          | `<head>`에 주입할 추가 원시 HTML 태그                                                         |
+| `home`        | `DocsHomeConfig`                                  | `{ heading: name, description, actions: [] }` | 홈 페이지 제목, 설명, CTA 버튼, 명령어, 선택적 `readme`                                       |
+| `nav`         | `DocsNavItem[]`                                   | `sections`에서 자동 생성                      | 상단 내비게이션 링크 및 팝오버 메뉴                                                           |
+| `sections`    | `DocsSectionConfig[]`                             | *필수*                                        | 문서 섹션 및 사이드바 카테고리                                                                |
+| `blog`        | `boolean \| DocsBlogConfig`                       | `false`                                       | 로컬 Markdown/MDX 블로그 또는 커스텀 `provider` ([블로그](/ko/sendary-docs/blog))             |
+| `examples`    | `string[]`                                        | `[]`                                          | 생성되는 `llms.txt`에 추가할 Markdown 항목                                                    |
+| `search`      | `boolean`                                         | `true`                                        | `/search-index.json` 생성 및 BM25 검색 ([검색 및 SEO](/ko/sendary-docs/search-and-seo))       |
+| `sitemap`     | `boolean \| undefined`                            | `true` *(`url` 설정 시)*                      | 빌드 시 `sitemap.xml` 생성                                                                    |
+| `llms`        | `boolean`                                         | `true`                                        | 빌드 시 `llms.txt` 생성                                                                       |
+| `mdx`         | `DocsMdxConfig`                                   | —                                             | Shiki `codeTheme`, remark/rehype 플러그인, 커스텀 `components` ([MDX](/ko/sendary-docs/mdx))  |
+| `theme`       | `DocsThemeConfig`                                 | `{ defaultMode: "dark", styles: [] }`         | 색상 모드, 추가 CSS, 선택적 `layoutSlot` ([테마 및 레이아웃](/ko/sendary-docs/theming))       |
+| `i18n`        | `DocsI18nConfig`                                  | —                                             | `@sendary/i18n` 기반 다국어 설정 ([다국어](/ko/sendary-docs/i18n))                            |
+| `sendary`     | `Partial<Omit<BaseConfig, "pagesDir" \| "html">>` | —                                             | `sendary()` Vite 플러그인으로 전달할 추가 옵션 ([옵션](/ko/docs/options))                     |
+| `vite`        | `ViteUserConfig`                                  | —                                             | CLI 실행 시 병합할 추가 Vite 설정                                                             |
 
 ## 섹션 및 카테고리
 
@@ -69,15 +69,50 @@ sections: [
 - `showInSwitcher`는 좌측 사이드바 섹션 스위처 노출 여부를 제어합니다.
 - `hidden: true`는 현재 페이지가 속하지 않은 경우 기본적으로 카테고리를 접습니다.
 
-## 홈 페이지 & 내비게이션
+## 홈 페이지 (home)
 
-`home.readme`는 원격 `http(s)://` URL과 프로젝트 루트 기준 로컬 파일 경로를 모두 지원합니다. `nav`를 재정의해 커스텀 링크와 드롭다운 팝오버 메뉴를 구성할 수 있습니다.
+랜딩 히어로와 바로 아래에 렌더링할 README를 설정합니다. `readme`는 원격 `http(s)://` URL과 프로젝트 루트 기준 로컬 파일 경로를 모두 지원합니다:
 
-## 내장 검색, 사이트맵 및 llms.txt
+```ts [title="docs.config.ts"]
+home: {
+  heading: "Sendary",
+  description: "Vite 기반 SSG 우선 React 프레임워크.",
+  command: "npx create-sendary",
+  readme: "./README.md",
+  actions: [
+    { label: "시작하기", href: "/docs/installation" },
+    { label: "GitHub", href: "https://github.com/zely-js/sendary" },
+  ],
+}
+```
 
-- **BM25 검색 (`search: true`)**: 개발 중 동적 서빙, 빌드 시 `<outDir>/search-index.json`(및 로케일별 `search-index.<locale>.json`)을 생성합니다.
-- **사이트맵 (`sitemap: true`)**: `url`이 설정되어 있으면 모든 문서/블로그 라우트와 `hreflang` 대체 링크를 포함한 `sitemap.xml`을 생성합니다.
-- **`llms.txt` (`llms: true`)**: 사이트 제목, 설명, 전체 문서/블로그 링크와 `examples` 항목을 포함한 `llms.txt`를 생성합니다.
+## 상단 내비게이션 (nav)
+
+기본적으로 `showInSwitcher`가 `true`인 모든 섹션으로 상단 링크가 자동 생성됩니다. 커스텀 링크나 드롭다운 팝오버가 필요하면 `nav`를 재정의하세요:
+
+```ts [title="docs.config.ts"]
+nav: [
+  { type: "link", title: "문서", href: "/docs/intro" },
+  {
+    type: "popover",
+    title: "리소스",
+    children: [
+      {
+        title: "블로그",
+        href: "/blog",
+        icon: "ri-article-line",
+        description: "릴리스 노트와 엔지니어링 글.",
+      },
+      {
+        title: "llms.txt",
+        href: "/llms.txt",
+        icon: "ri-robot-line",
+        description: "AI 친화적 문서 인덱스.",
+      },
+    ],
+  },
+]
+```
 
 <Box type="info">
   `blog.provider`, `mdx.remarkPlugins`, `home.readme`, `sendary`, `vite` 같은 서버 전용 옵션은 `$sendary-docs-config` 클라이언트 직렬화 전에 자동으로 제거됩니다.

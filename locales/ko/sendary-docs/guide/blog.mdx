@@ -1,0 +1,83 @@
+블로그 라우트(`/blog`, `/blog/[slug]`)는 **기본적으로 비활성화**되어 있습니다. 비활성화 상태에서는 내장 블로그 페이지를 건너뛰므로 `/blog` HTML이 생성되지 않습니다.
+
+## 로컬 Markdown / MDX 블로그
+
+`blog: true` 또는 옵션 객체를 전달해 `<root>/blog`(또는 커스텀 `blog.dir`)의 `.md`/`.mdx` 파일을 불러옵니다:
+
+```ts [title="docs.config.ts"]
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    dir: "blog",
+    title: "블로그",
+    description: "릴리스 노트 및 업데이트 소식.",
+    searchPlaceholder: "글 검색...",
+    defaultAuthor: { name: "Maintainer", role: "Core Team" },
+  },
+});
+```
+
+지원하는 frontmatter 필드(`sendary/content`로 파싱):
+
+```mdx [title="blog/hello-world.mdx"]
+---
+title: Hello World
+description: @sendary/docs로 작성한 첫 번째 블로그 글.
+date: 2026-12-31
+category: Release
+tags: [release, docs]
+author: do4ng
+readTime: 3 min read
+pinned: false
+---
+
+블로그에 오신 것을 환영합니다!
+```
+
+글은 `pinned`(우선), 숫자 `position`(오름차순), `updatedAt`(내림차순), `date`(내림차순) 순으로 자동 정렬되며 이전/다음 글 링크도 자동 생성됩니다.
+
+## 커스텀 블로그 Provider
+
+로컬 파일 대신 Supabase나 외부 CMS에서 글을 불러오려면 `listPosts()`와 `getPost(slug)`를 구현한 `provider`를 전달하세요:
+
+```ts [title="docs.config.ts"]
+import { defineConfig } from "@sendary/docs";
+import { fetchBlogPosts, fetchBlogPostDetail } from "./lib/blog";
+
+export default defineConfig({
+  name: "My Project",
+  sections: [],
+  blog: {
+    enabled: true,
+    title: "블로그",
+    description: "릴리스 노트 및 업데이트 소식.",
+    defaultAuthor: { name: "do4ng", role: "Maintainer" },
+    provider: {
+      listPosts: fetchBlogPosts,
+      getPost: fetchBlogPostDetail,
+    },
+  },
+});
+```
+
+`BlogProvider` 인터페이스:
+
+```ts
+interface BlogProvider {
+  listPosts: () => Promise<BlogPost[]> | BlogPost[];
+  getPost: (slug: string) => Promise<BlogPostDetail> | BlogPostDetail;
+}
+
+interface BlogPostDetail {
+  post: BlogPost | null;
+  content: string | null; // 서버에서 컴파일되는 원시 Markdown/MDX
+  previousPost: BlogPost | null;
+  nextPost: BlogPost | null;
+}
+```
+
+<Box type="tip">
+  이 문서 사이트(`sendary.vercel.app`)도 문서는 Git으로 관리하고 블로그 글은 커스텀 Supabase `provider`로 불러오고 있습니다.
+</Box>

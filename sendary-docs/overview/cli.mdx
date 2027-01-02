@@ -1,0 +1,53 @@
+`@sendary/docs` ships with a zero-config CLI as well as a composable Vite plugin (`sendaryDocs()`) for projects that already manage a `vite.config.ts`.
+
+## CLI Usage
+
+```bash
+sendary-docs [dev|build|preview] [root] [options]
+```
+
+| Command   | Description                                  |
+| --------- | -------------------------------------------- |
+| `dev`     | Start the documentation dev server (default) |
+| `build`   | Build the static documentation site          |
+| `preview` | Preview the built static output              |
+
+### Flags
+
+| Flag                  | Description                               |
+| --------------------- | ----------------------------------------- |
+| `-c, --config <path>` | Explicit path to the config file          |
+| `-p, --port <port>`   | Server port                               |
+| `--host [host]`       | Specify hostname or expose on the network |
+| `--open`              | Open the browser on startup               |
+| `--outDir <dir>`      | Output directory for `build`              |
+| `--base <path>`       | Public base path                          |
+| `-h, --help`          | Show CLI help                             |
+| `-v, --version`       | Show CLI version                          |
+
+## Using as a Vite Plugin
+
+If you already maintain a `vite.config.ts` or want to compose additional Vite plugins, use `sendaryDocs()` directly:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendaryDocs } from "@sendary/docs";
+
+export default defineConfig({
+  plugins: [react(), sendaryDocs()],
+});
+```
+
+`sendaryDocs()` accepts:
+
+| Option       | Type         | Description                                     |
+| ------------ | ------------ | ----------------------------------------------- |
+| `root`       | `string`     | Project root directory (defaults to `cwd`)      |
+| `configFile` | `string`     | Explicit path to `docs.config.ts`               |
+| `mode`       | `string`     | Vite mode used when loading config and `.env`   |
+| `config`     | `DocsConfig` | Pass config inline instead of loading from disk |
+
+<Box type="tip">
+  Editing `docs.config.ts` while running `sendary-docs dev` automatically invalidates the virtual `$sendary-docs-config` module and triggers a live reload.
+</Box>

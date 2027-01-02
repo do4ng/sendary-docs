@@ -1,4 +1,4 @@
-`@sendary/docs` uses standard CSS with CSS custom properties — no Sass or runtime CSS-in-JS is required. You can customize colors, inject global components, override built-in pages, or compose its exported React components directly.
+`@sendary/docs` uses standard CSS with CSS custom properties — no Sass or runtime CSS-in-JS is required. You can customize colors, inject global components, or override built-in pages directly.
 
 ## Color Mode & Custom Styles
 
@@ -80,26 +80,3 @@ export default function Showcase() {
   );
 }
 ```
-
-## Package Exports
-
-| Entrypoint             | Purpose                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `@sendary/docs`        | `defineConfig`, `sendaryDocs`, `resolveDocsConfig`, `loadDocsConfig`, search/SEO APIs |
-| `@sendary/docs/client` | `DocsLayout`, `HomePageView`, `DocPageView`, `BlogIndexView`, `BlogPostView`, `Content`, `Header`, `DocsSearch`, `TableOfContents`, `ThemeSelector`, `TopProgressBar`, hooks |
-| `@sendary/docs/server` | `compileMdx`, `getHomeStaticProps`, `getDocStaticParams`, `getDocStaticProps`, `getBlogIndexStaticProps`, `getBlogPostStaticParams`, `getBlogPostStaticProps` |
-| `@sendary/docs/styles/*` | Built-in stylesheets (`global.css`, `style.css`, `vars.css`, etc.)                  |
-
-## Deployment
-
-Running `sendary-docs build` generates a pure static site inside `dist/` (including `search-index.json`, `sitemap.xml`, and `llms.txt`). Deploy `dist/` to any static host such as Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
-
-For clean URLs on Vercel, add `vercel.json`:
-
-```json [title="vercel.json"]
-{
-  "cleanUrls": true
-}
-```
-
-See [Deploy](/docs/deploy) for host-specific configuration guides.

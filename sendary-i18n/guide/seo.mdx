@@ -1,0 +1,51 @@
+When `i18n` is configured (via `sendaryI18n()` or `sendary({ i18n })`), Sendary emits localized HTML attributes, `hreflang` alternate links, and multilingual sitemap entries automatically.
+
+## HTML lang & dir Attributes
+
+Each pre-rendered HTML page sets:
+
+- `lang` using `htmlLangs[locale] ?? locale` (for example `{ ko: "ko-KR" }`).
+- `dir` when `dirs[locale]` is specified (for example `{ ar: "rtl" }`).
+
+```ts [title="vite.config.ts"]
+sendaryI18n({
+  defaultLocale: "en",
+  locales: ["en", "ko", "ar"],
+  htmlLangs: { en: "en", ko: "ko-KR", ar: "ar" },
+  dirs: { ar: "rtl" },
+  site: "https://example.com",
+});
+```
+
+## Alternate hreflang Links
+
+When `hreflang` is `true` (default) and `site` is set (either on `sendaryI18n({ site })` or `sendary({ site })`), Sendary injects `<link rel="alternate" hreflang="..." href="..." />` tags for every locale plus `x-default`:
+
+```html
+<link rel="alternate" hreflang="en" href="https://example.com/about" />
+<link rel="alternate" hreflang="ko-KR" href="https://example.com/ko/about" />
+<link rel="alternate" hreflang="x-default" href="https://example.com/about" />
+```
+
+Routes matched by `exclude` skip alternate link injection.
+
+## Sitemap Alternates
+
+When sitemap generation is enabled (`site` configured), `sitemap.xml` automatically emits `xhtml:link` alternate references for every localized version of each route.
+
+## Client-Side Attribute Sync
+
+Mount `<I18nHtmlSync />` once inside your root `_layout.tsx` so `document.documentElement.lang` and `dir` stay updated when navigating between locales on the client:
+
+```tsx [title="pages/_layout.tsx"]
+import { I18nHtmlSync } from "@sendary/i18n/client";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <I18nHtmlSync />
+      {children}
+    </>
+  );
+}
+```

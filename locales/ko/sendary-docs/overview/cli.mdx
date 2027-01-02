@@ -1,0 +1,53 @@
+`@sendary/docs`는 제로 설정 CLI와 기존 `vite.config.ts`에 조합할 수 있는 `sendaryDocs()` Vite 플러그인을 함께 제공합니다.
+
+## CLI 사용법
+
+```bash
+sendary-docs [dev|build|preview] [root] [options]
+```
+
+| 명령어    | 설명                                  |
+| --------- | ------------------------------------- |
+| `dev`     | 문서 개발 서버 시작 (기본값)          |
+| `build`   | 정적 문서 사이트 빌드                 |
+| `preview` | 빌드된 정적 결과물 미리보기           |
+
+### 플래그
+
+| 플래그                | 설명                                  |
+| --------------------- | ------------------------------------- |
+| `-c, --config <path>` | 설정 파일 경로 명시 지정              |
+| `-p, --port <port>`   | 서버 포트 지정                        |
+| `--host [host]`       | 호스트 이름 지정 또는 네트워크 노출   |
+| `--open`              | 시작 시 브라우저 자동 열기            |
+| `--outDir <dir>`      | `build` 출력 디렉토리                 |
+| `--base <path>`       | 퍼블릭 base 경로                      |
+| `-h, --help`          | 도움말 표시                           |
+| `-v, --version`       | 버전 표시                             |
+
+## Vite 플러그인으로 사용하기
+
+이미 `vite.config.ts`를 관리하거나 다른 Vite 플러그인을 함께 쓰고 싶다면 `sendaryDocs()`를 직접 사용하세요:
+
+```ts [title="vite.config.ts"]
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { sendaryDocs } from "@sendary/docs";
+
+export default defineConfig({
+  plugins: [react(), sendaryDocs()],
+});
+```
+
+`sendaryDocs()` 옵션:
+
+| 옵션         | 타입         | 설명                                         |
+| ------------ | ------------ | -------------------------------------------- |
+| `root`       | `string`     | 프로젝트 루트 디렉토리 (기본값: `cwd`)       |
+| `configFile` | `string`     | `docs.config.ts` 경로 명시 지정              |
+| `mode`       | `string`     | 설정 및 `.env` 로딩 시 사용할 Vite mode      |
+| `config`     | `DocsConfig` | 디스크 파일 대신 인라인으로 설정 객체 전달   |
+
+<Box type="tip">
+  `sendary-docs dev` 실행 중 `docs.config.ts`를 수정하면 가상 `$sendary-docs-config` 모듈이 자동으로 무효화되고 라이브 리로드됩니다.
+</Box>

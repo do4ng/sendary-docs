@@ -1,0 +1,40 @@
+`sendaryI18n(options)`는 `I18nPluginOptions` 객체를 받아 `enforce: "pre"`가 적용된 Vite 플러그인을 반환합니다.
+
+## I18nPluginOptions
+
+| 옵션                  | 타입                                | 기본값             | 설명                                                                                      |
+| --------------------- | ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `defaultLocale`       | `string`                            | *필수*             | 기본 로케일 코드(예: `"en"`). 해석된 `locales` 목록에 항상 포함됩니다                     |
+| `locales`             | `string[]`                          | *필수*             | 지원하는 모든 로케일 코드 목록(예: `["en", "ko", "ja"]`)                                  |
+| `prefixDefaultLocale` | `boolean`                           | `false`            | `true`이면 기본 로케일 라우트에도 `/<defaultLocale>` 접두사를 붙입니다                    |
+| `exclude`             | `Array<string \| RegExp>`           | `[]`               | 로케일 확장 및 `hreflang` 생성에서 제외할 경로 접두사 또는 정규식                         |
+| `labels`              | `Record<string, string>`            | 대문자 코드        | `LocaleSwitcher`에 표시할 언어 이름(예: `{ en: "English", ko: "한국어" }`)                |
+| `htmlLangs`           | `Record<string, string>`            | 로케일 코드        | `<html lang="...">` 및 `hreflang` 속성 값 매핑(예: `{ ko: "ko-KR" }`)                     |
+| `dirs`                | `Record<string, "ltr" \| "rtl">`    | `"ltr"`            | `<html dir="...">` 텍스트 방향 설정(예: `{ ar: "rtl" }`)                                  |
+| `hreflang`            | `boolean`                           | `true`             | `site`가 설정된 경우 `<link rel="alternate" hreflang="..." />`와 `x-default`를 생성합니다 |
+| `site`                | `string`                            | `BaseConfig.site`  | 절대 경로 `hreflang` 링크에 사용할 Canonical 사이트 원본(끝 슬래시는 자동 제거)           |
+| `storageKey`          | `string`                            | `"sendary:locale"` | `switchLocale()` 또는 `LocaleSwitcher`로 언어를 전환할 때 저장할 `localStorage` 키        |
+| `messagesDir`         | `string`                            | —                  | `<locale>.json` 파일이 위치한 디렉토리(Vite 루트 기준 상대 경로 또는 절대 경로)           |
+| `messages`            | `Record<string, MessageDictionary>` | `{}`               | `messagesDir` 파일 위에 깊게 병합되는 인라인 번역 사전                                    |
+
+## 자동 Vite 통합
+
+`sendaryI18n()`은 Vite의 `config` 훅에서 다음 작업을 자동으로 수행합니다:
+
+- 해석된 `SendaryI18nConfig`를 부착해 `sendary()`가 자동으로 인식하도록 합니다.
+- `@sendary/i18n`, `@sendary/i18n/client`, `$sendary-i18n-config`를 `optimizeDeps.exclude`에 추가합니다.
+- `ssr.noExternal`이 `true`가 아닐 경우 `@sendary/i18n`을 추가합니다.
+- 직렬화된 클라이언트 설정을 가상 모듈 `$sendary-i18n-config`로 제공합니다.
+
+<Box type="info">
+  메시지나 React 훅 없이 라우팅과 SEO만 필요하다면 `sendary({ i18n })`에 `SendaryI18nConfig`를 직접 전달하세요 — [데이터 로더 및 코어 연동](/ko/sendary-i18n/data-loaders) 참고.
+</Box>
+
+## 패키지 Exports
+
+| 엔트리포인트             | 용도                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `@sendary/i18n`          | `sendaryI18n`, 런타임 설정 게터, 공용 헬퍼, TypeScript 타입                              |
+| `@sendary/i18n/client`   | `useLocale`, `useTranslations`, `useI18n`, `LocaleLink`, `LocaleSwitcher`, `I18nHtmlSync` |
+| `@sendary/i18n/shared`   | 순수 동형 라우팅·메시지·SEO 헬퍼(가상 모듈 의존성 없음)                                   |
+| `@sendary/i18n/env.d.ts` | `$sendary-i18n-config` 가상 모듈 타입 선언                                                |
